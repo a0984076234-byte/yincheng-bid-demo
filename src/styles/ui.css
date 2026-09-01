@@ -136,7 +136,7 @@
 .reset-link:disabled { opacity: .5; }
 
 .workspace {
-  width: min(1120px, calc(100% - 64px));
+  width: min(1240px, calc(100% - 48px));
   margin: 0 auto;
   padding: 38px 0 56px;
 }
@@ -172,7 +172,8 @@
 
 .task-surface,
 .result-surface {
-  width: min(920px, 100%);
+  width: 100%;
+  max-width: none;
   margin: 0 auto;
   padding: 34px 38px;
   background: var(--paper);
@@ -181,7 +182,7 @@
 }
 
 .task-surface { min-height: 430px; display: flex; flex-direction: column; }
-.result-surface { width: min(1040px, 100%); padding: 26px 30px; }
+.result-surface { padding: 26px 30px; }
 
 .surface-actions {
   display: flex;
@@ -395,7 +396,7 @@
 .draft-editor footer { display: flex; justify-content: space-between; padding: 10px 22px; color: var(--muted); background: #f5f6f4; border-top: 1px solid var(--line); font-size: 11px; }
 .result-surface .surface-actions { margin-top: 14px; padding-top: 18px; }
 
-.result-surface--outline { display: grid; grid-template-columns: minmax(250px, 34%) minmax(0, 1fr); gap: 28px; width: min(1080px, 100%); padding: 24px; }
+.result-surface--outline { display: grid; grid-template-columns: minmax(250px, 34%) minmax(0, 1fr); gap: 28px; width: 100%; max-width: none; padding: 24px; }
 .outline-column { min-width: 0; border-right: 1px solid var(--line); padding-right: 24px; }
 .outline-heading { display: grid; gap: 5px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
 .outline-heading > span { color: var(--blue); font-family: "SFMono-Regular", Consolas, monospace; font-size: 11px; font-weight: 700; letter-spacing: .08em; }
