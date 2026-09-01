@@ -32,13 +32,13 @@ function outlineStatus(item: DocumentNode, focusId: string): string {
 
 function OutlineTree({
   tree,
-  expandedId,
+  collapsedIds,
   focusId,
   onToggle,
   onFocus,
 }: {
   tree: DocumentTree;
-  expandedId?: string;
+  collapsedIds: Set<string>;
   focusId: string;
   onToggle: (id: string) => void;
   onFocus: () => void;
@@ -48,7 +48,7 @@ function OutlineTree({
     const item = tree.nodes[nodeId];
     if (!item) return null;
     const isSection = level === 1;
-    const expanded = isSection && expandedId === item.id;
+    const expanded = isSection && !collapsedIds.has(item.id);
     const isFocus = item.id === focusId;
     return (
       <li key={item.id} className={`outline-item outline-item--level-${level} ${isFocus ? "is-focus" : ""}`}>
@@ -95,7 +95,7 @@ export function NodePage({
   onNavigate,
 }: NodePageProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [expandedId, setExpandedId] = useState<string | undefined>("node-emergency-section");
+  const [collapsedIds, setCollapsedIds] = useState<Set<string>>(() => new Set());
   const [bodyVisible, setBodyVisible] = useState(Boolean(content.trim()));
   const [highlighted, setHighlighted] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -115,7 +115,12 @@ export function NodePage({
   }, [bodyVisible, generationStatus, hasGeneratedContent]);
 
   const focusBody = useCallback(() => {
-    setExpandedId("node-emergency-section");
+    setCollapsedIds((current) => {
+      if (!current.has("node-emergency-section")) return current;
+      const next = new Set(current);
+      next.delete("node-emergency-section");
+      return next;
+    });
     bodyRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     setHighlighted(true);
     window.setTimeout(() => setHighlighted(false), 1_200);
@@ -134,7 +139,7 @@ export function NodePage({
         </section>
       ) : (
         <section className="result-surface result-surface--outline" aria-label="生成章节结果">
-          <div className="outline-column" aria-label="投标文件目录框架"><div className="outline-heading"><span>目录结构</span><strong>投标文件目录框架</strong><small>物业服务投标书 · 三级结构</small></div><div className="outline-scroll"><OutlineTree tree={tree} expandedId={expandedId} focusId={node.id} onToggle={(id) => setExpandedId((current) => current === id ? undefined : id)} onFocus={focusBody} /></div></div>
+          <div className="outline-column" aria-label="投标文件目录框架"><div className="outline-heading"><span>目录结构</span><strong>投标文件目录框架</strong><small>物业服务投标书 · 三级结构</small></div><div className="outline-scroll"><OutlineTree tree={tree} collapsedIds={collapsedIds} focusId={node.id} onToggle={(id) => setCollapsedIds((current) => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; })} onFocus={focusBody} /></div></div>
           <div ref={bodyRef} className={`body-column ${highlighted ? "is-highlighted" : ""}`}>
             {!bodyVisible ? <div className="body-reveal" aria-live="polite"><span className="button-spinner" aria-hidden="true" /><strong>正在展开重点章节</strong><small>目录结构已完成，正在呈现对应正文。</small></div> : <><DraftEditor node={node} value={content} onChange={onChange} readOnly={!editable} /><div className="surface-actions">{editable ? <><ActionButton variant="secondary" onClick={onCancelEdit}>取消编辑</ActionButton><ActionButton feedback={saveFeedback} onClick={onSave}>保存修改</ActionButton></> : <><ActionButton variant="secondary" onClick={onStartEdit}>人工修改</ActionButton><ActionButton onClick={() => onNavigate("validate")}>进入校验</ActionButton></>}</div></>}
           </div>
