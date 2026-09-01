@@ -85,10 +85,19 @@ export function ParsePage({
             </div>
           </>
         ) : (
-          <div className="processing-copy">
-            <strong>正在建立原文、事实与要求之间的映射</strong>
-            <span>完成后将停留在人工确认节点，不会自动进入生成。</span>
-          </div>
+          <>
+            <div className="processing-copy">
+              <strong>正在建立原文、事实与要求之间的映射</strong>
+              <span>完成后将停留在人工确认节点，不会自动进入生成。</span>
+            </div>
+            {task.recentLogs && (
+              <div className="stage-logs" aria-label="解析阶段日志">
+                {task.recentLogs.map((log) => (
+                  <div key={log.id}><span>·</span><span>{log.label}</span><small>{log.progress}%</small></div>
+                ))}
+              </div>
+            )}
+          </>
         )}
 
         <div className="surface-actions">

@@ -139,11 +139,17 @@ export class MockBidApi implements BidApi {
     this.snapshot.project.stage = "parse";
     this.snapshot.project.progress = 28;
     const task = this.tasks.create("tender_parsing", {
-      durationMs: 950,
+      durationMs: 8_000,
       stopAtReview: true,
       runningMessage: "正在恢复目录、正文区块和表格结构…",
       reviewMessage: "解析结果已准备，等待 Tender Parsing Gate 人工确认。",
       successMessage: "招标解析和关键要求确认已完成。",
+      stages: [
+        { afterMs: 80, phase: "structure", label: "正在读取招标文件结构", message: "正在读取招标文件结构…", progress: 12 },
+        { afterMs: 2_000, phase: "facts", label: "正在识别关键事实", message: "正在识别项目事实和确定性字段…", progress: 38 },
+        { afterMs: 4_000, phase: "requirements", label: "正在建立要求映射", message: "正在建立 Requirement 与原文页码映射…", progress: 66 },
+        { afterMs: 6_000, phase: "review", label: "正在整理人工确认项", message: "正在整理需要人工确认的解析结果…", progress: 88 },
+      ],
       onReview: () => {
         this.snapshot.project.progress = 42;
         this.gates.markReviewRequired(
@@ -259,10 +265,16 @@ export class MockBidApi implements BidApi {
     this.snapshot.project.progress = 68;
 
     const task = this.tasks.create("node_generation", {
-      durationMs: 1_200,
+      durationMs: 10_000,
       runningMessage: "正在依据 Generation Basis 规划节点并绑定证据…",
       reviewMessage: "",
       successMessage: "应急响应与质量保障方案已生成，可进入人工审核。",
+      stages: [
+        { afterMs: 80, phase: "structure", label: "正在读取文件结构", message: "正在读取文件结构…", progress: 10 },
+        { afterMs: 2_000, phase: "requirements", label: "正在识别响应要求", message: "正在识别当前章节需要覆盖的响应要求…", progress: 28 },
+        { afterMs: 4_000, phase: "outline", label: "正在规划投标文件目录", message: "正在规划整本投标文件目录框架…", progress: 56 },
+        { afterMs: 7_000, phase: "content", label: "正在组织重点章节内容", message: "正在组织重点章节内容并绑定事实依据…", progress: 82 },
+      ],
       onSuccess: () => {
         const target = this.snapshot.documentTree.nodes[input.nodeId];
         if (!target) {

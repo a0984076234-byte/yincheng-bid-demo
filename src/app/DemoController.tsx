@@ -394,6 +394,7 @@ export function DemoController() {
           hasUploadedTender && isParsingApproved ? (
             <NodePage
               node={currentNode}
+              tree={snapshot.documentTree}
               requirements={snapshot.requirements}
               evidence={snapshot.evidence}
               basis={snapshot.generationBasis}

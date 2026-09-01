@@ -201,6 +201,14 @@ export type TaskStatusResult = TaskRef & {
   progress: number;
   message: string;
   error?: string;
+  phase?: string;
+  recentLogs?: TaskStageLog[];
+};
+
+export type TaskStageLog = {
+  id: string;
+  label: string;
+  progress: number;
 };
 
 export type UploadResult = {

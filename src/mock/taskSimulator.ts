@@ -2,6 +2,7 @@ import type {
   TaskRef,
   TaskStatus,
   TaskStatusResult,
+  TaskStageLog,
 } from "../domain/types";
 
 type TaskCompletion = () => void;
@@ -12,6 +13,13 @@ type CreateTaskOptions = {
   runningMessage: string;
   successMessage: string;
   reviewMessage: string;
+  stages?: Array<{
+    afterMs: number;
+    phase: string;
+    label: string;
+    message: string;
+    progress: number;
+  }>;
   onReview?: TaskCompletion;
   onSuccess?: TaskCompletion;
 };
@@ -89,13 +97,24 @@ export class TaskSimulator {
 
   private schedule(task: TaskRecord): void {
     const runningTimer = setTimeout(() => {
-      if (task.status !== "PENDING") {
-        return;
-      }
+      if (task.status !== "PENDING") return;
       task.status = "RUNNING";
-      task.progress = 30;
-      task.message = task.options.runningMessage;
-    }, 120);
+      task.progress = task.options.stages?.[0]?.progress ?? 30;
+      task.phase = task.options.stages?.[0]?.phase;
+      task.message = task.options.stages?.[0]?.message ?? task.options.runningMessage;
+      task.recentLogs = task.options.stages?.[0]
+        ? [{ id: task.options.stages[0].phase, label: task.options.stages[0].label, progress: task.options.stages[0].progress }]
+        : undefined;
+    }, 80);
+
+    const stageTimers = (task.options.stages ?? []).slice(1).map((stage) => setTimeout(() => {
+      if (task.status !== "RUNNING") return;
+      task.phase = stage.phase;
+      task.progress = stage.progress;
+      task.message = stage.message;
+      const nextLog: TaskStageLog = { id: stage.phase, label: stage.label, progress: stage.progress };
+      task.recentLogs = [...(task.recentLogs ?? []), nextLog].slice(-3);
+    }, stage.afterMs));
 
     const completionTimer = setTimeout(() => {
       if (task.status !== "RUNNING") {
@@ -103,6 +122,8 @@ export class TaskSimulator {
       }
 
       task.progress = 100;
+      task.phase = task.options.stages?.at(-1)?.phase;
+      task.message = task.options.stages?.at(-1)?.message ?? task.options.successMessage;
       if (task.options.stopAtReview) {
         task.status = "REVIEW_REQUIRED";
         task.message = task.options.reviewMessage;
@@ -115,7 +136,7 @@ export class TaskSimulator {
       this.invoke(task.options.onSuccess);
     }, task.options.durationMs);
 
-    task.timerIds.push(runningTimer, completionTimer);
+    task.timerIds.push(runningTimer, ...stageTimers, completionTimer);
   }
 
   private invoke(callback?: TaskCompletion): void {
@@ -149,6 +170,8 @@ export class TaskSimulator {
       progress: task.progress,
       message: task.message,
       error: task.error,
+      phase: task.phase,
+      recentLogs: task.recentLogs,
     };
   }
 }
