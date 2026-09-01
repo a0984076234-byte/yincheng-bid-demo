@@ -1,4 +1,5 @@
 import type {
+  DocumentNode,
   DocumentTree,
   EvidenceItem,
   GenerationBasis,
@@ -236,6 +237,22 @@ export const demoEvidence: EvidenceItem[] = [
   },
 ];
 
+function createOutlineLeaf(id: string, parentId: string, title: string): DocumentNode {
+  return {
+    id,
+    parentId,
+    title,
+    nodeType: "paragraph",
+    content: "",
+    status: "planned",
+    requirementIds: [],
+    evidenceIds: [],
+    factSlots: [],
+    riskIds: [],
+    children: [],
+  };
+}
+
 const documentNodes: DocumentTree["nodes"] = {
   "node-root": {
     id: "node-root",
@@ -267,7 +284,7 @@ const documentNodes: DocumentTree["nodes"] = {
     evidenceIds: [],
     factSlots: [],
     riskIds: [],
-    children: [],
+    children: ["node-project-scope", "node-project-target"],
   },
   "node-service-plan": {
     id: "node-service-plan",
@@ -293,7 +310,7 @@ const documentNodes: DocumentTree["nodes"] = {
     evidenceIds: ["evidence-case"],
     factSlots: [],
     riskIds: [],
-    children: [],
+    children: ["node-service-goal-standard"],
   },
   "node-service-process": {
     id: "node-service-process",
@@ -306,7 +323,7 @@ const documentNodes: DocumentTree["nodes"] = {
     evidenceIds: ["evidence-policy", "evidence-commitment"],
     factSlots: [],
     riskIds: [],
-    children: [],
+    children: ["node-service-process-loop"],
   },
   [DEMO_NODE_ID]: {
     id: DEMO_NODE_ID,
@@ -340,7 +357,7 @@ const documentNodes: DocumentTree["nodes"] = {
       },
     ],
     riskIds: ["risk-manager-evidence", "risk-old-fact-check"],
-    children: [],
+    children: ["node-emergency-response-time", "node-emergency-escalation"],
   },
   "node-personnel": {
     id: "node-personnel",
@@ -387,7 +404,7 @@ const documentNodes: DocumentTree["nodes"] = {
     evidenceIds: ["evidence-personnel"],
     factSlots: [],
     riskIds: [],
-    children: [],
+    children: ["node-personnel-org-duty"],
   },
   "node-personnel-staffing": {
     id: "node-personnel-staffing",
@@ -400,7 +417,7 @@ const documentNodes: DocumentTree["nodes"] = {
     evidenceIds: ["evidence-personnel"],
     factSlots: [],
     riskIds: [],
-    children: [],
+    children: ["node-personnel-staffing-shift"],
   },
   "node-service-quality": {
     id: "node-service-quality",
@@ -413,7 +430,7 @@ const documentNodes: DocumentTree["nodes"] = {
     evidenceIds: ["evidence-commitment"],
     factSlots: [],
     riskIds: [],
-    children: [],
+    children: ["node-quality-inspection-loop"],
   },
   "node-emergency-section": {
     id: "node-emergency-section",
@@ -439,7 +456,7 @@ const documentNodes: DocumentTree["nodes"] = {
     evidenceIds: ["evidence-policy"],
     factSlots: [],
     riskIds: [],
-    children: [],
+    children: ["node-commercial-response-commitment"],
   },
   "node-emergency-quality-review": {
     id: "node-emergency-quality-review",
@@ -519,6 +536,16 @@ const documentNodes: DocumentTree["nodes"] = {
     riskIds: ["risk-manager-evidence"],
     children: [],
   },
+  "node-project-scope": createOutlineLeaf("node-project-scope", "node-project-understanding", "1.1.1 服务范围与边界"),
+  "node-project-target": createOutlineLeaf("node-project-target", "node-project-understanding", "1.1.2 项目目标与重点难点"),
+  "node-service-goal-standard": createOutlineLeaf("node-service-goal-standard", "node-service-goal", "3.1.1 服务标准与量化目标"),
+  "node-service-process-loop": createOutlineLeaf("node-service-process-loop", "node-service-process", "3.2.1 工单受理与闭环流程"),
+  "node-emergency-response-time": createOutlineLeaf("node-emergency-response-time", DEMO_NODE_ID, "4.1.1 首次响应时限"),
+  "node-emergency-escalation": createOutlineLeaf("node-emergency-escalation", DEMO_NODE_ID, "4.1.2 重大事件升级机制"),
+  "node-personnel-org-duty": createOutlineLeaf("node-personnel-org-duty", "node-personnel-org", "2.1.1 岗位职责与协同关系"),
+  "node-personnel-staffing-shift": createOutlineLeaf("node-personnel-staffing-shift", "node-personnel-staffing", "2.2.1 排班与人员保障"),
+  "node-quality-inspection-loop": createOutlineLeaf("node-quality-inspection-loop", "node-quality-inspection", "5.1.1 检查、整改与复核"),
+  "node-commercial-response-commitment": createOutlineLeaf("node-commercial-response-commitment", "node-commercial-response", "6.1.1 服务承诺响应表"),
 };
 
 export const demoDocumentTree: DocumentTree = {

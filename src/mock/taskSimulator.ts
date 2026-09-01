@@ -116,6 +116,18 @@ export class TaskSimulator {
       task.recentLogs = [...(task.recentLogs ?? []), nextLog].slice(-3);
     }, stage.afterMs));
 
+    const progressTimers = Array.from(
+      { length: Math.floor(task.options.durationMs / 400) - 1 },
+      (_, index) => {
+        const afterMs = (index + 1) * 400;
+        return setTimeout(() => {
+          if (task.status !== "RUNNING") return;
+          const interpolated = Math.min(96, Math.round((afterMs / task.options.durationMs) * 100));
+          task.progress = Math.max(task.progress, interpolated);
+        }, afterMs);
+      },
+    );
+
     const completionTimer = setTimeout(() => {
       if (task.status !== "RUNNING") {
         return;
@@ -136,7 +148,7 @@ export class TaskSimulator {
       this.invoke(task.options.onSuccess);
     }, task.options.durationMs);
 
-    task.timerIds.push(runningTimer, ...stageTimers, completionTimer);
+    task.timerIds.push(runningTimer, ...stageTimers, ...progressTimers, completionTimer);
   }
 
   private invoke(callback?: TaskCompletion): void {

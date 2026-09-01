@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import {
@@ -96,6 +97,7 @@ export function DemoController() {
   const [draftContent, setDraftContent] = useState("");
   const [feedback, setFeedback] = useState<Record<string, ActionFeedback>>({});
   const [loadError, setLoadError] = useState<string>();
+  const taskEpochRef = useRef(0);
 
   const setActionFeedback = useCallback((key: string, value: ActionFeedback) => {
     setFeedback((current) => ({ ...current, [key]: value }));
@@ -165,9 +167,18 @@ export function DemoController() {
     taskId: string,
     setter: (task: TaskStatusResult) => void,
   ) => {
+    const epoch = taskEpochRef.current;
     let attempts = 0;
     const poll = async (): Promise<void> => {
-      const task = await api.getTask(taskId);
+      if (epoch !== taskEpochRef.current) return;
+      let task: TaskStatusResult;
+      try {
+        task = await api.getTask(taskId);
+      } catch (error) {
+        if (epoch !== taskEpochRef.current) return;
+        throw error;
+      }
+      if (epoch !== taskEpochRef.current) return;
       setter(task);
       const finished = task.status === "REVIEW_REQUIRED"
         || task.status === "SUCCEEDED"
@@ -286,6 +297,7 @@ export function DemoController() {
 
   const resetDemo = useCallback(() => {
     void runAction("reset", async () => {
+      taskEpochRef.current += 1;
       await api.resetDemo();
       setParsingTask(idleParsingTask);
       setGenerationTask(undefined);

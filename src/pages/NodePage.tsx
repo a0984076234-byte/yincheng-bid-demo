@@ -65,7 +65,7 @@ function OutlineTree({
             <span className="outline-status">{outlineStatus(item, focusId)}</span>
           </button>
         )}
-        {expanded && item.children.length > 0 && <ul>{item.children.map((childId) => renderNode(childId, level + 1))}</ul>}
+        {(expanded || level > 1) && item.children.length > 0 && <ul>{item.children.map((childId) => renderNode(childId, level + 1))}</ul>}
       </li>
     );
   };
