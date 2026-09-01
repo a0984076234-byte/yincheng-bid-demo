@@ -1,0 +1,446 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import {
+  Navigate,
+  Route,
+  Routes,
+  useNavigate,
+} from "react-router-dom";
+import {
+  DEMO_NODE_ID,
+  DEMO_PROJECT_ID,
+} from "../data/demoData";
+import {
+  createMockBidApi,
+  type MockBidApi,
+} from "../api";
+import { demoArtifactMeta } from "../mock/demoArtifact";
+import {
+  BasisPage,
+  NodePage,
+  ParsePage,
+  ValidatePage,
+  WorkbenchPage,
+} from "../pages";
+import type {
+  ActionFeedback,
+} from "../components";
+import type {
+  DocumentNode,
+  ParsingResult,
+  ProjectSnapshot,
+  Stage,
+  TaskStatusResult,
+} from "../domain/types";
+
+type UploadState = "idle" | "uploaded";
+
+const stagePaths: Record<Stage, string> = {
+  workbench: "/workbench",
+  parse: "/projects/demo/parse",
+  basis: "/projects/demo/basis",
+  node: "/projects/demo/node",
+  validate: "/projects/demo/validate",
+};
+
+const idleParsingTask: TaskStatusResult = {
+  taskId: "demo-task-idle",
+  taskType: "tender_parsing",
+  status: "PENDING",
+  progress: 0,
+  message: "请在导入页点击“开始解析”启动演示任务。",
+};
+
+function LoadingScreen({ message }: { message: string }) {
+  return (
+    <main className="controller-state">
+      <div className="controller-state__card">
+        <span className="button-spinner" aria-hidden="true" />
+        <strong>{message}</strong>
+      </div>
+    </main>
+  );
+}
+
+function ErrorScreen({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <main className="controller-state">
+      <div className="controller-state__card controller-state__card--error">
+        <strong>演示数据加载失败</strong>
+        <p>{message}</p>
+        <button className="action-button action-button--primary" onClick={onRetry}>
+          重试
+        </button>
+      </div>
+    </main>
+  );
+}
+
+export function DemoController() {
+  const navigate = useNavigate();
+  const [api] = useState<MockBidApi>(() => createMockBidApi());
+  const [snapshot, setSnapshot] = useState<ProjectSnapshot | null>(null);
+  const [parsing, setParsing] = useState<ParsingResult | null>(null);
+  const [parsingTask, setParsingTask] = useState<TaskStatusResult>(idleParsingTask);
+  const [generationTask, setGenerationTask] = useState<TaskStatusResult | undefined>();
+  const [validationTask, setValidationTask] = useState<TaskStatusResult | undefined>();
+  const [uploadState, setUploadState] = useState<UploadState>("idle");
+  const [uploadedFileName, setUploadedFileName] = useState<string>();
+  const [selectedRequirementId, setSelectedRequirementId] = useState<string | undefined>("req-response");
+  const [selectedNodeId, setSelectedNodeId] = useState(DEMO_NODE_ID);
+  const [editable, setEditable] = useState(false);
+  const [draftContent, setDraftContent] = useState("");
+  const [feedback, setFeedback] = useState<Record<string, ActionFeedback>>({});
+  const [loadError, setLoadError] = useState<string>();
+
+  const setActionFeedback = useCallback((key: string, value: ActionFeedback) => {
+    setFeedback((current) => ({ ...current, [key]: value }));
+  }, []);
+
+  const runAction = useCallback(async (
+    key: string,
+    operation: () => Promise<void>,
+  ) => {
+    setActionFeedback(key, "loading");
+    try {
+      await operation();
+      setActionFeedback(key, "success");
+      window.setTimeout(() => setActionFeedback(key, "idle"), 1_200);
+    } catch (error) {
+      console.error(`[DemoController:${key}]`, error);
+      setActionFeedback(key, "error");
+    }
+  }, [setActionFeedback]);
+
+  const refresh = useCallback(async () => {
+    const nextSnapshot = await api.getProjectSnapshot(DEMO_PROJECT_ID);
+    const nextParsing = await api.getParsingResult(DEMO_PROJECT_ID);
+    setSnapshot(nextSnapshot);
+    setParsing(nextParsing);
+    const nextNode = nextSnapshot.documentTree.nodes[DEMO_NODE_ID];
+    if (nextNode && !editable) {
+      setDraftContent(nextNode.content);
+    }
+  }, [api, editable]);
+
+  useEffect(() => {
+    let active = true;
+    void refresh().catch((error: unknown) => {
+      if (active) {
+        setLoadError(error instanceof Error ? error.message : "无法读取演示数据。");
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [refresh]);
+
+  const currentNode = snapshot?.documentTree.nodes[selectedNodeId]
+    ?? snapshot?.documentTree.nodes[DEMO_NODE_ID];
+
+  useEffect(() => {
+    if (currentNode && !editable) {
+      setDraftContent(currentNode.content);
+    }
+  }, [currentNode, editable]);
+
+  const navigateStage = useCallback((stage: Stage) => {
+    navigate(stagePaths[stage]);
+  }, [navigate]);
+
+  const uploadTender = useCallback((file: File) => {
+    void runAction("upload", async () => {
+      const result = await api.uploadTender(file);
+      setUploadState("uploaded");
+      setUploadedFileName(result.fileName);
+      await refresh();
+    });
+  }, [api, refresh, runAction]);
+
+  const refreshAfterTask = useCallback(async (
+    taskId: string,
+    setter: (task: TaskStatusResult) => void,
+  ) => {
+    let attempts = 0;
+    const poll = async (): Promise<void> => {
+      const task = await api.getTask(taskId);
+      setter(task);
+      const finished = task.status === "REVIEW_REQUIRED"
+        || task.status === "SUCCEEDED"
+        || task.status === "FAILED"
+        || task.status === "CANCELLED";
+      if (finished || attempts >= 80) {
+        await refresh();
+        return;
+      }
+      attempts += 1;
+      window.setTimeout(() => void poll(), 150);
+    };
+    await poll();
+  }, [api, refresh]);
+
+  const beginParsing = useCallback(() => {
+    void runAction("continue", async () => {
+      if (uploadState !== "uploaded") {
+        throw new Error("请先导入招标文件。");
+      }
+      const taskRef = await api.startParsing(DEMO_PROJECT_ID);
+      setParsingTask({
+        ...idleParsingTask,
+        ...taskRef,
+        progress: 0,
+        message: "任务已进入本地演示队列。",
+      });
+      navigateStage("parse");
+      await refreshAfterTask(taskRef.taskId, setParsingTask);
+    });
+  }, [api, navigateStage, refreshAfterTask, runAction, uploadState]);
+
+  const approveParsing = useCallback(() => {
+    void runAction("approveParsing", async () => {
+      if (parsingTask.status !== "REVIEW_REQUIRED") {
+        throw new Error("请等待解析任务进入人工确认状态。");
+      }
+      const confirmedRequirementIds = snapshot?.requirements.map((item) => item.id) ?? [];
+      await api.approveParsing(DEMO_PROJECT_ID, {
+        confirmedRequirementIds,
+        note: "总控演示：已确认 Requirement 与 Tender Fact。",
+      });
+      setParsingTask(await api.getTask(parsingTask.taskId));
+      await refresh();
+      navigateStage("node");
+    });
+  }, [api, navigateStage, parsingTask, refresh, runAction, snapshot?.requirements]);
+
+  const generateNode = useCallback(() => {
+    void runAction("generateNode", async () => {
+      const node = snapshot?.documentTree.nodes[DEMO_NODE_ID];
+      if (!node) {
+        throw new Error("应急响应与质量保障方案节点不存在。");
+      }
+      const taskRef = await api.generateNode({
+        projectId: DEMO_PROJECT_ID,
+        nodeId: DEMO_NODE_ID,
+        requirementIds: node.requirementIds,
+        evidenceIds: node.evidenceIds,
+      });
+      const initialTask: TaskStatusResult = {
+        ...taskRef,
+        progress: 0,
+        message: "节点生成任务已进入本地演示队列。",
+      };
+      setGenerationTask(initialTask);
+      await refreshAfterTask(taskRef.taskId, setGenerationTask);
+    });
+  }, [api, refreshAfterTask, runAction, snapshot]);
+
+  const saveDraft = useCallback(() => {
+    void runAction("saveDraft", async () => {
+      await api.updateDocumentNode({
+        projectId: DEMO_PROJECT_ID,
+        nodeId: DEMO_NODE_ID,
+        content: draftContent,
+      });
+      setEditable(false);
+      await refresh();
+    });
+  }, [api, draftContent, refresh, runAction]);
+
+  const approveDocumentReview = useCallback(() => {
+    void runAction("approveDocumentReview", async () => {
+      const confirmedIssueIds = snapshot?.validationReport.checks
+        .filter((issue) => issue.status !== "confirmed")
+        .map((issue) => issue.id) ?? [];
+      await api.approveDocumentReview(DEMO_PROJECT_ID, {
+        confirmedIssueIds,
+        note: "总控演示：已完成人工正文和风险审核。",
+      });
+      await refresh();
+    });
+  }, [api, refresh, runAction, snapshot?.validationReport.checks]);
+
+  const approveSubmission = useCallback(() => {
+    void runAction("approveSubmission", async () => {
+      await api.approveSubmission(DEMO_PROJECT_ID, {
+        note: "总控演示：已完成最终提交确认。",
+      });
+      await refresh();
+    });
+  }, [api, refresh, runAction]);
+
+  const downloadArtifact = useCallback(() => {
+    void runAction("download", async () => {
+      const blob = await api.downloadArtifact(DEMO_PROJECT_ID);
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = demoArtifactMeta.fileName;
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    });
+  }, [api, runAction]);
+
+  const resetDemo = useCallback(() => {
+    void runAction("reset", async () => {
+      await api.resetDemo();
+      setParsingTask(idleParsingTask);
+      setGenerationTask(undefined);
+      setValidationTask(undefined);
+      setUploadState("idle");
+      setUploadedFileName(undefined);
+      setSelectedRequirementId("req-response");
+      setSelectedNodeId(DEMO_NODE_ID);
+      setEditable(false);
+      await refresh();
+      navigateStage("workbench");
+    });
+  }, [api, navigateStage, refresh, runAction]);
+
+  const pageProps = useMemo(() => ({
+    snapshot,
+    parsing,
+    parsingTask,
+    generationTask,
+    validationTask,
+    uploadState,
+    uploadedFileName,
+  }), [generationTask, parsing, parsingTask, snapshot, uploadState, uploadedFileName, validationTask]);
+
+  if (loadError) {
+    return <ErrorScreen message={loadError} onRetry={() => { setLoadError(undefined); void refresh(); }} />;
+  }
+
+  if (!snapshot || !parsing || !currentNode) {
+    return <LoadingScreen message="正在加载脱敏演示项目…" />;
+  }
+
+  const hasUploadedTender = uploadState === "uploaded";
+  const isParsingApproved = snapshot.gates.tenderParsing.status === "APPROVED";
+  const isNodeReady = ["generated", "edited", "confirmed"].includes(currentNode.status);
+  const maxAvailableStage: Stage = isNodeReady
+    ? "validate"
+    : isParsingApproved
+      ? "node"
+      : hasUploadedTender
+        ? "parse"
+        : "workbench";
+
+  return (
+    <Routes>
+      <Route
+        path="/workbench"
+        element={
+          <WorkbenchPage
+            snapshot={snapshot}
+            continueFeedback={feedback.continue}
+            uploadFeedback={feedback.upload}
+            uploadState={uploadState}
+            uploadedFileName={uploadedFileName}
+            maxAvailableStage={maxAvailableStage}
+            resetFeedback={feedback.reset}
+            onContinue={beginParsing}
+            onReset={resetDemo}
+            onNavigate={navigateStage}
+            onFileSelected={uploadTender}
+          />
+        }
+      />
+      <Route
+        path="/projects/demo/parse"
+        element={
+          hasUploadedTender ? (
+            <ParsePage
+              parsing={parsing}
+              task={pageProps.parsingTask}
+              facts={snapshot.tenderFacts}
+              requirements={snapshot.requirements}
+              gate={snapshot.gates.tenderParsing}
+              selectedRequirementId={selectedRequirementId}
+              approveFeedback={feedback.approveParsing}
+              maxAvailableStage={maxAvailableStage}
+              resetFeedback={feedback.reset}
+              onSelectRequirement={setSelectedRequirementId}
+              onApprove={approveParsing}
+              onReset={resetDemo}
+              onNavigate={navigateStage}
+            />
+          ) : <Navigate to="/workbench" replace />
+        }
+      />
+      <Route
+        path="/projects/demo/basis"
+        element={
+          hasUploadedTender && isParsingApproved ? (
+            <BasisPage
+              tree={snapshot.documentTree}
+              basis={snapshot.generationBasis}
+              facts={snapshot.tenderFacts}
+              evidence={snapshot.evidence}
+              selectedNodeId={selectedNodeId}
+              onSelectNode={setSelectedNodeId}
+              onContinue={() => navigateStage("node")}
+              onNavigate={navigateStage}
+            />
+          ) : <Navigate to={hasUploadedTender ? "/projects/demo/parse" : "/workbench"} replace />
+        }
+      />
+      <Route
+        path="/projects/demo/node"
+        element={
+          hasUploadedTender && isParsingApproved ? (
+            <NodePage
+              node={currentNode}
+              requirements={snapshot.requirements}
+              evidence={snapshot.evidence}
+              basis={snapshot.generationBasis}
+              generationTask={generationTask}
+              content={draftContent}
+              editable={editable}
+              generateFeedback={feedback.generateNode}
+              saveFeedback={feedback.saveDraft}
+              maxAvailableStage={maxAvailableStage}
+              resetFeedback={feedback.reset}
+              onGenerate={generateNode}
+              onStartEdit={() => setEditable(true)}
+              onCancelEdit={() => {
+                setDraftContent(currentNode.content);
+                setEditable(false);
+              }}
+              onChange={setDraftContent}
+              onSave={saveDraft}
+              onReset={resetDemo}
+              onNavigate={navigateStage}
+            />
+          ) : <Navigate to={hasUploadedTender ? "/projects/demo/parse" : "/workbench"} replace />
+        }
+      />
+      <Route
+        path="/projects/demo/validate"
+        element={
+          hasUploadedTender && isParsingApproved && isNodeReady ? (
+            <ValidatePage
+              report={snapshot.validationReport}
+              gates={snapshot.gates}
+              artifact={demoArtifactMeta}
+              reviewFeedback={feedback.approveDocumentReview}
+              submissionFeedback={feedback.approveSubmission}
+              downloadFeedback={feedback.download}
+              resetFeedback={feedback.reset}
+              maxAvailableStage={maxAvailableStage}
+              onApproveReview={approveDocumentReview}
+              onApproveSubmission={approveSubmission}
+              onDownload={downloadArtifact}
+              onReset={resetDemo}
+              onNavigate={navigateStage}
+            />
+          ) : <Navigate to={hasUploadedTender && isParsingApproved ? "/projects/demo/node" : hasUploadedTender ? "/projects/demo/parse" : "/workbench"} replace />
+        }
+      />
+      <Route path="*" element={<Navigate to="/workbench" replace />} />
+    </Routes>
+  );
+}

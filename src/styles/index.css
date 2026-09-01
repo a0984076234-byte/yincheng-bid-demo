@@ -1,0 +1,48 @@
+@import "./ui.css";
+
+:root {
+  font-family: "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
+  color: #182631;
+  background: #f3f4f1;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --navy: #18232d;
+  --navy-soft: #253440;
+  --ink: #182631;
+  --muted: #6d7a83;
+  --line: #d6dadd;
+  --line-strong: #b9c0c5;
+  --paper: #fffefa;
+  --canvas: #f3f4f1;
+  --blue: #315f7f;
+  --blue-hover: #244d69;
+  --blue-soft: #e9f0f4;
+  --success: #397563;
+  --success-soft: #e6f0ec;
+  --warning: #9b5b24;
+  --warning-soft: #f7eee5;
+  --danger: #a6423f;
+  --danger-soft: #f7e9e7;
+}
+
+* { box-sizing: border-box; }
+html { min-height: 100%; background: var(--canvas); }
+body { margin: 0; min-width: 1120px; min-height: 100vh; background: var(--canvas); }
+button, input, textarea { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+::selection { color: #fff; background: var(--blue); }
+:focus-visible { outline: 3px solid rgba(49, 95, 127, .28); outline-offset: 3px; }
+* { scrollbar-width: thin; scrollbar-color: #aeb8be #eef0ee; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
