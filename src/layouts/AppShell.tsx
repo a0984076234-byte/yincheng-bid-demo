@@ -1,16 +1,14 @@
 import type { ReactNode } from "react";
 import type { Stage } from "../domain/types";
 
-const stages: Array<{ id: Exclude<Stage, "basis">; title: string }> = [
-  { id: "workbench", title: "导入招标书" },
-  { id: "parse", title: "解析与人工确认" },
-  { id: "node", title: "重点章节生成" },
-  { id: "validate", title: "结果与校验" },
+const stages: Array<{ id: Stage; title: string; description: string }> = [
+  { id: "workbench", title: "导入招标书", description: "载入本次项目的招标文件" },
+  { id: "parse", title: "解析招标书", description: "识别文件结构、事实和响应要求" },
+  { id: "confirm", title: "确认要求与事实", description: "人工确认系统提取的关键内容" },
+  { id: "basis", title: "规划投标书结构", description: "将要求映射到整本投标文件目录" },
+  { id: "node", title: "生成重点章节", description: "基于要求和证据生成响应正文" },
+  { id: "validate", title: "校验与导出", description: "检查风险并下载演示文件" },
 ];
-
-function normalizeStage(stage: Stage): Exclude<Stage, "basis"> {
-  return stage === "basis" ? "node" : stage;
-}
 
 function BrandMark() {
   return (
@@ -30,8 +28,8 @@ export function ProgressStepper({
   maxAvailableStage: Stage;
   onNavigate: (stage: Stage) => void;
 }) {
-  const activeStage = normalizeStage(stage);
-  const availableStage = normalizeStage(maxAvailableStage);
+  const activeStage = stage;
+  const availableStage = maxAvailableStage;
   const activeIndex = stages.findIndex((item) => item.id === activeStage);
   const maxAvailableIndex = stages.findIndex((item) => item.id === availableStage);
 
@@ -48,10 +46,13 @@ export function ProgressStepper({
               disabled={disabled}
               onClick={() => onNavigate(item.id)}
               aria-current={active ? "step" : undefined}
-              aria-label={`${index + 1}. ${item.title}${disabled ? "，尚未解锁" : ""}`}
+              aria-label={`${index + 1}. ${item.title}：${item.description}${disabled ? "，尚未解锁" : ""}`}
             >
               <span className="step-number">{completed ? "✓" : String(index + 1).padStart(2, "0")}</span>
-              <span className="step-title">{item.title}</span>
+              <span className="step-copy">
+                <span className="step-title">{item.title}</span>
+                {active && <span className="step-description">{item.description}</span>}
+              </span>
             </button>
           </li>
         );
@@ -85,7 +86,7 @@ export function AppShell({
   onReset,
   onNavigate,
 }: AppShellProps) {
-  const activeIndex = stages.findIndex((item) => item.id === normalizeStage(stage));
+  const activeIndex = stages.findIndex((item) => item.id === stage);
 
   return (
     <div className="app-shell">
@@ -107,7 +108,7 @@ export function AppShell({
 
       <main className="workspace">
         <header className="page-header">
-          <span className="page-step">{String(Math.max(activeIndex, 0) + 1).padStart(2, "0")} / 04</span>
+          <span className="page-step">{String(Math.max(activeIndex, 0) + 1).padStart(2, "0")} / 06</span>
           <h1>{title}</h1>
           {subtitle && <p>{subtitle}</p>}
         </header>

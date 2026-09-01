@@ -45,15 +45,15 @@ export function ValidatePage({
   return (
     <AppShell
       stage="validate"
-      title="结果与校验"
-      subtitle="确认风险与人工审核节点，完成后导出演示响应文件。"
+      title="校验与导出"
+      subtitle="确认响应风险和人工审核节点，完成后下载演示文件。"
       maxAvailableStage={maxAvailableStage}
       showReset
       resetBusy={resetFeedback === "loading"}
       onReset={onReset}
       onNavigate={onNavigate}
     >
-      <section className="task-surface validation-surface" aria-label="结果与校验">
+      <section className="task-surface validation-surface" aria-label="校验与导出">
         <div className="validation-state">
           <span>{canDownload ? "文件已可导出" : canSubmit ? "文档审核已通过" : "等待人工审核"}</span>
           <strong>{canDownload ? artifact.fileName : "校验报告已生成"}</strong>

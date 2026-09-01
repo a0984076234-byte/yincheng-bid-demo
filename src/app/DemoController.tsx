@@ -9,6 +9,7 @@ import {
   Navigate,
   Route,
   Routes,
+  useLocation,
   useNavigate,
 } from "react-router-dom";
 import {
@@ -22,6 +23,7 @@ import {
 import { demoArtifactMeta } from "../mock/demoArtifact";
 import {
   BasisPage,
+  ConfirmPage,
   NodePage,
   ParsePage,
   ValidatePage,
@@ -43,6 +45,7 @@ type UploadState = "idle" | "uploaded";
 const stagePaths: Record<Stage, string> = {
   workbench: "/workbench",
   parse: "/projects/demo/parse",
+  confirm: "/projects/demo/confirm",
   basis: "/projects/demo/basis",
   node: "/projects/demo/node",
   validate: "/projects/demo/validate",
@@ -83,6 +86,7 @@ function ErrorScreen({ message, onRetry }: { message: string; onRetry: () => voi
 
 export function DemoController() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [api] = useState<MockBidApi>(() => createMockBidApi());
   const [snapshot, setSnapshot] = useState<ProjectSnapshot | null>(null);
   const [parsing, setParsing] = useState<ParsingResult | null>(null);
@@ -97,6 +101,7 @@ export function DemoController() {
   const [draftContent, setDraftContent] = useState("");
   const [feedback, setFeedback] = useState<Record<string, ActionFeedback>>({});
   const [loadError, setLoadError] = useState<string>();
+  const [hasReachedNode, setHasReachedNode] = useState(false);
   const taskEpochRef = useRef(0);
 
   const setActionFeedback = useCallback((key: string, value: ActionFeedback) => {
@@ -151,8 +156,15 @@ export function DemoController() {
   }, [currentNode, editable]);
 
   const navigateStage = useCallback((stage: Stage) => {
+    if (stage === "node") setHasReachedNode(true);
     navigate(stagePaths[stage]);
   }, [navigate]);
+
+  useEffect(() => {
+    if (location.pathname.includes("/projects/demo/node") || location.pathname.includes("/projects/demo/validate")) {
+      setHasReachedNode(true);
+    }
+  }, [location.pathname]);
 
   const uploadTender = useCallback((file: File) => {
     void runAction("upload", async () => {
@@ -223,7 +235,7 @@ export function DemoController() {
       });
       setParsingTask(await api.getTask(parsingTask.taskId));
       await refresh();
-      navigateStage("node");
+      navigateStage("basis");
     });
   }, [api, navigateStage, parsingTask, refresh, runAction, snapshot?.requirements]);
 
@@ -307,6 +319,7 @@ export function DemoController() {
       setSelectedRequirementId("req-response");
       setSelectedNodeId(DEMO_NODE_ID);
       setEditable(false);
+      setHasReachedNode(false);
       await refresh();
       navigateStage("workbench");
     });
@@ -333,13 +346,17 @@ export function DemoController() {
   const hasUploadedTender = uploadState === "uploaded";
   const isParsingApproved = snapshot.gates.tenderParsing.status === "APPROVED";
   const isNodeReady = ["generated", "edited", "confirmed"].includes(currentNode.status);
-  const maxAvailableStage: Stage = isNodeReady
-    ? "validate"
-    : isParsingApproved
-      ? "node"
-      : hasUploadedTender
-        ? "parse"
-        : "workbench";
+  const maxAvailableStage: Stage = !hasUploadedTender
+    ? "workbench"
+    : isNodeReady
+      ? "validate"
+      : hasReachedNode
+        ? "node"
+        : isParsingApproved
+          ? "basis"
+          : parsingTask.status === "REVIEW_REQUIRED" || snapshot.gates.tenderParsing.status === "REVIEW_REQUIRED"
+            ? "confirm"
+            : "parse";
 
   return (
     <Routes>
@@ -376,11 +393,29 @@ export function DemoController() {
               maxAvailableStage={maxAvailableStage}
               resetFeedback={feedback.reset}
               onSelectRequirement={setSelectedRequirementId}
-              onApprove={approveParsing}
+              onApprove={() => navigateStage("confirm")}
               onReset={resetDemo}
               onNavigate={navigateStage}
             />
           ) : <Navigate to="/workbench" replace />
+        }
+      />
+      <Route
+        path="/projects/demo/confirm"
+        element={
+          hasUploadedTender && (parsingTask.status === "REVIEW_REQUIRED" || snapshot.gates.tenderParsing.status !== "PENDING") ? (
+            <ConfirmPage
+              facts={snapshot.tenderFacts}
+              requirements={snapshot.requirements}
+              gate={snapshot.gates.tenderParsing}
+              feedback={feedback.approveParsing}
+              maxAvailableStage={maxAvailableStage}
+              resetFeedback={feedback.reset}
+              onConfirm={approveParsing}
+              onReset={resetDemo}
+              onNavigate={navigateStage}
+            />
+          ) : <Navigate to={hasUploadedTender ? "/projects/demo/parse" : "/workbench"} replace />
         }
       />
       <Route
@@ -395,6 +430,9 @@ export function DemoController() {
               selectedNodeId={selectedNodeId}
               onSelectNode={setSelectedNodeId}
               onContinue={() => navigateStage("node")}
+              maxAvailableStage={maxAvailableStage}
+              resetFeedback={feedback.reset}
+              onReset={resetDemo}
               onNavigate={navigateStage}
             />
           ) : <Navigate to={hasUploadedTender ? "/projects/demo/parse" : "/workbench"} replace />

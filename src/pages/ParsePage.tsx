@@ -48,15 +48,15 @@ export function ParsePage({
   return (
     <AppShell
       stage="parse"
-      title="解析与人工确认"
-      subtitle="确认关键事实和响应要求，再进入章节生成。"
+      title="解析招标书"
+      subtitle="识别文件结构、项目事实和响应要求，完成后进入人工确认。"
       maxAvailableStage={maxAvailableStage}
       showReset
       resetBusy={resetFeedback === "loading"}
       onReset={onReset}
       onNavigate={onNavigate}
     >
-      <section className="task-surface parse-surface" aria-label="解析结果确认">
+      <section className="task-surface parse-surface" aria-label="招标文件解析">
         <div className="task-status" aria-live="polite">
           <div>
             <StatusBadge status={gateApproved ? "APPROVED" : task.status} />
@@ -102,8 +102,8 @@ export function ParsePage({
 
         <div className="surface-actions">
           <ActionButton variant="secondary" disabled={!isReadyForReview} onClick={() => setDrawerOpen(true)}>查看解析依据</ActionButton>
-          <ActionButton feedback={approveFeedback} disabled={!isReadyForReview || gateApproved} onClick={onApprove}>
-            {gateApproved ? "解析已确认" : "确认解析结果并继续"}
+          <ActionButton feedback={approveFeedback} disabled={!isReadyForReview} onClick={onApprove}>
+            {gateApproved ? "进入人工确认" : "进入人工确认"}
           </ActionButton>
         </div>
       </section>

@@ -2,10 +2,11 @@ import type { Stage } from "../domain/types";
 
 const stageLabels: Record<Stage, string> = {
   workbench: "项目工作台",
-  parse: "招标解析与人工确认",
-  basis: "生成依据与文档结构",
-  node: "节点生成与人工修改",
-  validate: "校验报告与最终提交",
+  parse: "解析招标书",
+  confirm: "确认要求与事实",
+  basis: "规划投标书结构",
+  node: "生成重点章节",
+  validate: "校验与导出",
 };
 
 export function PlaceholderPage({ stage }: { stage: Stage }) {

@@ -1,4 +1,4 @@
-export type Stage = "workbench" | "parse" | "basis" | "node" | "validate";
+export type Stage = "workbench" | "parse" | "confirm" | "basis" | "node" | "validate";
 
 export type TaskStatus =
   | "PENDING"
