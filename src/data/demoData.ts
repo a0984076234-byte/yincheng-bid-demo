@@ -432,7 +432,7 @@ const documentNodes: DocumentTree["nodes"] = {
     evidenceIds: ["evidence-commitment"],
     factSlots: [],
     riskIds: [],
-    children: ["node-quality-inspection-loop"],
+    children: [],
   },
   "node-emergency-section": {
     id: "node-emergency-section",
@@ -458,7 +458,7 @@ const documentNodes: DocumentTree["nodes"] = {
     evidenceIds: ["evidence-policy"],
     factSlots: [],
     riskIds: [],
-    children: ["node-commercial-response-commitment"],
+    children: [],
   },
   "node-emergency-quality-review": {
     id: "node-emergency-quality-review",
@@ -484,7 +484,7 @@ const documentNodes: DocumentTree["nodes"] = {
     evidenceIds: ["evidence-policy"],
     factSlots: [],
     riskIds: [],
-    children: [],
+    children: ["node-quality-inspection-loop"],
   },
   "node-quality-review": {
     id: "node-quality-review",
@@ -523,7 +523,7 @@ const documentNodes: DocumentTree["nodes"] = {
     evidenceIds: ["evidence-commitment"],
     factSlots: [],
     riskIds: [],
-    children: [],
+    children: ["node-commercial-response-commitment"],
   },
   "node-commercial-qualification": {
     id: "node-commercial-qualification",
