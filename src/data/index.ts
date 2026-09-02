@@ -11,3 +11,9 @@ export {
   demoTenderFacts,
   demoValidationReport,
 } from "./demoData";
+export {
+  confirmKnowledgeTree,
+  confirmProjectTree,
+  confirmSourceBlocks,
+} from "./confirmData";
+export type { ConfirmTreeItem, SourceDocumentBlock } from "./confirmData";

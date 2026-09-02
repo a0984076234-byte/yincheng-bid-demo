@@ -411,6 +411,8 @@ export function DemoController() {
               feedback={feedback.approveParsing}
               maxAvailableStage={maxAvailableStage}
               resetFeedback={feedback.reset}
+              selectedRequirementId={selectedRequirementId}
+              onSelectRequirement={setSelectedRequirementId}
               onConfirm={approveParsing}
               onReset={resetDemo}
               onNavigate={navigateStage}
