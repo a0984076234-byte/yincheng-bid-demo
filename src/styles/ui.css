@@ -600,11 +600,11 @@
 .binding-note { margin-top: 14px; padding: 11px; color: var(--warning); background: var(--warning-soft); font-size: 10px; }
 .binding-note p { margin: 5px 0 0; line-height: 1.6; }
 
-.workspace--basis-graph-app { width: min(1380px, calc(100% - 32px)); max-width: none; }
-.basis-workspace--graph { grid-template-columns: 230px minmax(0, 1fr) 280px; gap: 16px; align-items: stretch; }
+.workspace--basis-graph-app { width: calc(100% - 32px); max-width: none; }
+.basis-workspace--graph { grid-template-columns: 190px minmax(0, 1fr) 230px; gap: 10px; align-items: stretch; }
 .basis-tree-panel { padding: 16px; }
 .basis-column--graph { min-width: 0; }
-.dependency-graph { min-height: 700px; height: min(720px, calc(100vh - 250px)); padding: 22px; background: var(--paper); border: 1px solid var(--line); }
+.dependency-graph { min-height: 720px; height: max(720px, calc(100vh - 205px)); padding: 20px; background: var(--paper); border: 1px solid var(--line); }
 .dependency-graph__header { display: flex; justify-content: space-between; gap: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
 .dependency-graph__header h2 { margin: 5px 0 4px; font-size: 21px; }
 .dependency-graph__header p { margin: 0; color: var(--muted); font-size: 11px; }
@@ -617,10 +617,10 @@
 .dependency-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .legend-dot { width: 8px; height: 8px; display: inline-block; border-radius: 50%; }
 .legend-dot--current { background: #2d5d7d; }.legend-dot--impact { background: #c27739; }.legend-dot--upstream { background: #8aa5a6; }
-.dependency-graph__canvas { height: calc(100% - 180px); min-height: 470px; margin: 10px -6px 8px; overflow: auto; background: #f4f6f5; border: 1px solid var(--line); }
-.dependency-graph__canvas svg { display: block; min-width: 980px; }
+.dependency-graph__canvas { height: calc(100% - 180px); min-height: 520px; margin: 10px -6px 8px; overflow: auto; background: #f4f6f5; border: 1px solid var(--line); }
+.dependency-graph__canvas svg { display: block; min-width: 1240px; }
 .tree-edge { fill: none; stroke: #aab8bd; stroke-width: 1.6; opacity: .8; }.tree-edge.is-dimmed { opacity: .13; }
-.dependency-edge { color: #9aaab0; stroke: currentColor; stroke-width: 1.4; opacity: .65; }
+.dependency-edge { fill: none; color: #9aaab0; stroke: currentColor; stroke-width: 1.4; opacity: .65; }
 .dependency-edge.is-related { color: #4c7890; opacity: .95; stroke-width: 2; }.dependency-edge.is-dimmed { opacity: .22; }
 .dependency-edge.is-hidden { display: none; }
 .dependency-edge.is-flowing { stroke-dasharray: 5 4; animation: dependency-flow 1s linear infinite; }
@@ -1005,10 +1005,9 @@
 .review-actions .action-button { min-width: 0; min-height: 40px; padding: 0 12px; font-size: 12px; }
 
 @media (max-width: 1320px) {
-  .basis-workspace--graph { grid-template-columns: 220px minmax(0, 1fr) 260px; gap: 10px; }
+  .basis-workspace--graph { grid-template-columns: 180px minmax(0, 1fr) 220px; gap: 8px; }
   .dependency-graph { padding: 16px; }
-  .basis-workspace--graph { grid-template-columns: 270px minmax(0, 1fr) 290px; gap: 10px; }
-  .dependency-graph { padding: 14px; }
+  .dependency-graph__canvas svg { min-width: 1240px; }
   .workspace.workspace--confirm-app { grid-template-columns: 160px minmax(0, 1fr) 160px; }
   .workspace-center { padding-right: 14px; padding-left: 14px; }
   .confirm-review-workspace { grid-template-columns: minmax(0, 1fr) minmax(320px, 370px); gap: 10px; }

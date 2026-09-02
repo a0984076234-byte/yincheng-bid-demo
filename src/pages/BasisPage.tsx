@@ -16,7 +16,7 @@ function buildTreeLayout(tree: DocumentTreeType) {
   const positions = new Map<string, LayoutNode>();
   let leafIndex = 0;
   let maxDepth = 0;
-  const rowGap = 64;
+  const rowGap = 78;
   const top = 42;
   const visit = (id: string, depth: number): number => {
     const node = tree.nodes[id];
@@ -25,7 +25,7 @@ function buildTreeLayout(tree: DocumentTreeType) {
     const childYs = node.children.map((childId) => visit(childId, depth + 1));
     const y = childYs.length ? childYs.reduce((sum, value) => sum + value, 0) / childYs.length : top + leafIndex++ * rowGap;
     const size = depthSizes[Math.min(depth, 3)];
-    positions.set(id, { node, depth, x: 34 + depth * 232, y: y - size.height / 2, ...size });
+    positions.set(id, { node, depth, x: 42 + depth * 292, y: y - size.height / 2, ...size });
     return y;
   };
   visit(tree.rootId, 0);
@@ -42,7 +42,7 @@ function edgePath(from: LayoutNode, to: LayoutNode) {
 }
 
 function DependencyGraph({ tree, selectedId, onSelect, propagation }: { tree: DocumentTreeType; selectedId: string; onSelect: (id: string) => void; propagation: PropagationState }) {
-  const [mode, setMode] = useState<GraphMode>("impact");
+  const [mode, setMode] = useState<GraphMode>("global");
   const canvasRef = useRef<HTMLDivElement>(null);
   const layout = useMemo(() => buildTreeLayout(tree), [tree]);
   const downstream = useMemo(() => new Set(getDownstreamNodeIds(selectedId)), [selectedId]);
@@ -66,7 +66,7 @@ function DependencyGraph({ tree, selectedId, onSelect, propagation }: { tree: Do
     <div className="dependency-graph__header"><div><span className="panel-kicker">DOCUMENT MAP</span><h2>投标书结构与依赖传播</h2><p>实线表示目录层级，虚线箭头表示修改传播方向。</p></div><div className="dependency-graph__tools"><button className={mode === "global" ? "is-active" : ""} onClick={() => setMode("global")}>全局结构</button><button className={mode === "impact" ? "is-active" : ""} onClick={() => setMode("impact")}>影响范围</button><button onClick={focusSelected}>适配画布</button></div></div>
     <div className="dependency-legend"><span><i className="legend-line legend-line--tree" />结构层级</span><span><i className="legend-line legend-line--dependency" />修改传播</span><span><i className="legend-dot legend-dot--current" />当前</span><span><i className="legend-dot legend-dot--impact" />需同步</span><span><i className="legend-dot legend-dot--upstream" />上游依据</span></div>
     <div ref={canvasRef} className="dependency-graph__canvas"><svg width={layout.width} height={layout.height} viewBox={`0 0 ${layout.width} ${layout.height}`} role="img" aria-label="从左到右排列的投标文件层级与依赖图"><defs><marker id="dependency-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor" /></marker></defs>
-      <g className="graph-column-labels"><text x="34" y="20">整本文件</text><text x="266" y="20">一级章节</text><text x="498" y="20">二级章节</text><text x="730" y="20">三级节点</text></g>
+      <g className="graph-column-labels"><text x="42" y="20">整本文件</text><text x="334" y="20">一级章节</text><text x="626" y="20">二级章节</text><text x="918" y="20">三级节点</text></g>
       {Array.from(layout.positions.values()).flatMap((from) => from.node.children.map((childId) => { const to = layout.positions.get(childId); return to ? <path key={`tree-${from.node.id}-${childId}`} className={`tree-edge ${mode === "impact" && (!related.has(from.node.id) || !related.has(childId)) ? "is-dimmed" : ""}`} d={edgePath(from, to)} /> : null; }))}
       {demoDocumentDependencies.map((edge) => { const from = layout.positions.get(edge.sourceId); const to = layout.positions.get(edge.targetId); if (!from || !to) return null; return <path key={edge.id} className={`dependency-edge ${dependencyClass(edge)} ${propagation.status === "syncing" && propagation.nodeIds.includes(edge.targetId) ? "is-flowing" : ""}`} d={edgePath(from, to)} markerEnd="url(#dependency-arrow)" />; })}
       {Array.from(layout.positions.values()).map((item) => { const node = item.node; const state = propagation.nodeIds.includes(node.id) ? (propagation.status === "syncing" ? "同步中" : "已同步") : node.revisionStatus === "manually_edited" ? "人工修改" : node.revisionStatus === "auto_synced" ? "自动同步" : "已规划"; const semantic = node.id === selectedId ? "is-current" : downstream.has(node.id) ? "is-impact" : upstream.has(node.id) ? "is-upstream" : mode === "impact" ? "is-dimmed" : ""; const titleLimit = item.depth <= 1 ? 14 : item.depth === 2 ? 13 : 11; return <g key={node.id} className={`dependency-node dependency-node--depth-${item.depth} ${semantic}`} transform={`translate(${item.x},${item.y})`} role="button" tabIndex={0} aria-label={`选择${depthLabels[Math.min(item.depth, 3)]} ${node.title}，状态${state}`} onClick={() => onSelect(node.id)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelect(node.id); } }}><rect width={item.width} height={item.height} rx={item.depth <= 1 ? 5 : 2} />{item.depth === 2 && <line className="dependency-node__accent" x1="1" y1="1" x2="1" y2={item.height - 1} />}<text x="11" y={item.depth === 3 ? 17 : 21}>{node.title.length > titleLimit ? `${node.title.slice(0, titleLimit)}…` : node.title}</text><text x="11" y={item.depth === 3 ? 32 : 41} className="dependency-node__meta">{depthLabels[Math.min(item.depth, 3)]} · {state}</text></g>; })}
