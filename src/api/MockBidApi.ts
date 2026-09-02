@@ -310,8 +310,12 @@ export class MockBidApi implements BidApi {
     if (!node) {
       throw new MockApiError("DOCUMENT_NODE_NOT_FOUND", `文档节点不存在：${input.nodeId}`);
     }
-    node.content = input.content;
-    node.status = "edited";
+    if (typeof input.content === "string") node.content = input.content;
+    if (typeof input.title === "string" && input.title.trim()) node.title = input.title.trim();
+    if (typeof input.planningSummary === "string") node.planningSummary = input.planningSummary;
+    node.revisionStatus = input.revisionStatus ?? "manually_edited";
+    node.syncNote = input.syncNote ?? "人工修改已保存，等待依赖节点同步。";
+    if (typeof input.content === "string") node.status = "edited";
     this.snapshot.project.progress = Math.max(this.snapshot.project.progress, 86);
     return clone(node);
   }

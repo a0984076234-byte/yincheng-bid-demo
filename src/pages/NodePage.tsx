@@ -10,6 +10,13 @@ export type NodePageProps = {
   evidence: EvidenceItem[];
   content: string;
   editable: boolean;
+  selectedNodeId?: string;
+  propagation?: { status: "idle" | "syncing" | "completed"; nodeIds: string[] };
+  onSelectNode?: (id: string) => void;
+  draftTitle?: string;
+  draftSummary?: string;
+  onTitleChange?: (value: string) => void;
+  onSummaryChange?: (value: string) => void;
   generationTask?: TaskStatusResult;
   basis?: GenerationBasis;
   generateFeedback?: ActionFeedback;
@@ -41,7 +48,7 @@ function OutlineTree({
   collapsedIds: Set<string>;
   focusId: string;
   onToggle: (id: string) => void;
-  onFocus: () => void;
+  onFocus: (id: string) => void;
 }) {
   const root = tree.nodes[tree.rootId];
   const renderNode = (nodeId: string, level: number): ReactNode => {
@@ -53,13 +60,13 @@ function OutlineTree({
     return (
       <li key={item.id} className={`outline-item outline-item--level-${level} ${isFocus ? "is-focus" : ""}`}>
         {isSection ? (
-          <button type="button" className="outline-row outline-row--section" onClick={() => onToggle(item.id)} aria-expanded={expanded}>
+          <button type="button" className="outline-row outline-row--section" onClick={() => { onToggle(item.id); onFocus(item.id); }} aria-expanded={expanded}>
             <span className="outline-caret" aria-hidden="true">{expanded ? "−" : "+"}</span>
             <span className="outline-title">{item.title}</span>
             <span className="outline-status">{outlineStatus(item, focusId)}</span>
           </button>
         ) : (
-          <button type="button" className="outline-row" onClick={isFocus ? onFocus : undefined} disabled={!isFocus}>
+          <button type="button" className="outline-row" onClick={() => onFocus(item.id)}>
             <span className="outline-index" aria-hidden="true">{level === 2 ? "·" : "—"}</span>
             <span className="outline-title">{item.title}</span>
             <span className="outline-status">{outlineStatus(item, focusId)}</span>
@@ -93,6 +100,13 @@ export function NodePage({
   onSave,
   onReset,
   onNavigate,
+  selectedNodeId,
+  propagation = { status: "idle", nodeIds: [] },
+  onSelectNode,
+  draftTitle = node.title,
+  draftSummary = node.planningSummary ?? node.content,
+  onTitleChange,
+  onSummaryChange,
 }: NodePageProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [collapsedIds, setCollapsedIds] = useState<Set<string>>(() => new Set());
@@ -102,7 +116,8 @@ export function NodePage({
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
   const relatedRequirements = requirements.filter((item) => node.requirementIds.includes(item.id));
   const relatedEvidence = evidence.filter((item) => node.evidenceIds.includes(item.id));
-  const hasGeneratedContent = Boolean(content.trim()) && ["generated", "edited", "confirmed"].includes(node.status);
+  const isPrimaryGeneratedNode = node.id === "node-emergency-quality";
+  const hasGeneratedContent = isPrimaryGeneratedNode && Boolean(content.trim()) && ["generated", "edited", "confirmed"].includes(node.status);
   const generationStatus = generationTask?.status ?? (node.status === "generating" ? "RUNNING" : hasGeneratedContent ? "SUCCEEDED" : "PENDING");
   const generationMessage = generationTask?.message ?? (hasGeneratedContent ? "重点章节已生成，可进入人工校验。" : "生成依据已就绪，等待启动任务。");
   const generationProgress = generationTask?.progress ?? (hasGeneratedContent ? 100 : 0);
@@ -114,7 +129,8 @@ export function NodePage({
     return () => window.clearTimeout(timer);
   }, [bodyVisible, generationStatus, hasGeneratedContent]);
 
-  const focusBody = useCallback(() => {
+  const focusBody = useCallback((id?: string) => {
+    if (id && onSelectNode) onSelectNode(id);
     setCollapsedIds((current) => {
       if (!current.has("node-emergency-section")) return current;
       const next = new Set(current);
@@ -124,11 +140,12 @@ export function NodePage({
     bodyRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     setHighlighted(true);
     window.setTimeout(() => setHighlighted(false), 1_200);
-  }, []);
+  }, [onSelectNode]);
 
   return (
     <AppShell stage="node" title="重点章节生成" subtitle="依据已确认的要求、事实与企业证据，生成一段可编辑正文。" maxAvailableStage={maxAvailableStage} showReset resetBusy={resetFeedback === "loading"} onReset={onReset} onNavigate={onNavigate}>
       {!hasGeneratedContent ? (
+        !isPrimaryGeneratedNode ? <section className="task-surface node-summary-surface" aria-label="章节摘要人工修改"><div className="generation-target"><span>当前规划节点</span><h2>{node.title}</h2><p>该节点尚未生成完整正文，当前可编辑脱敏规划摘要；保存后会自动传播到依赖章节。</p></div><div className="node-edit-form"><label>章节标题<input value={editable ? draftTitle : node.title} readOnly={!editable} onChange={(event) => onTitleChange?.(event.target.value)} /></label><label>规划说明<textarea value={editable ? draftSummary : (node.planningSummary ?? node.content)} readOnly={!editable} onChange={(event) => onSummaryChange?.(event.target.value)} /></label><div className="propagation-callout"><strong>依赖传播</strong><span>保存后将按规则同步受影响章节的摘要。</span></div><div className="surface-actions">{editable ? <><ActionButton variant="secondary" onClick={onCancelEdit}>取消编辑</ActionButton><ActionButton feedback={saveFeedback} disabled={propagation.status === "syncing"} onClick={onSave}>保存并传播</ActionButton></> : <ActionButton variant="secondary" onClick={onStartEdit}>人工修改</ActionButton>}</div></div></section> :
         <section className="task-surface generation-surface" aria-label="重点章节生成">
           <div className="generation-target"><span>当前生成目标</span><h2>{node.title}</h2></div>
           <div className="binding-counts" aria-label="生成依据摘要"><div><strong>{relatedRequirements.length}</strong><span>Requirements</span></div><div><strong>{relatedEvidence.length}</strong><span>Evidence</span></div><div><strong>{node.factSlots.length}</strong><span>Fact Slots</span></div></div>
@@ -141,7 +158,7 @@ export function NodePage({
         <section className="result-surface result-surface--outline" aria-label="生成章节结果">
           <div className="outline-column" aria-label="投标文件目录框架"><div className="outline-heading"><span>目录结构</span><strong>投标文件目录框架</strong><small>物业服务投标书 · 三级结构</small></div><div className="outline-scroll"><OutlineTree tree={tree} collapsedIds={collapsedIds} focusId={node.id} onToggle={(id) => setCollapsedIds((current) => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; })} onFocus={focusBody} /></div></div>
           <div ref={bodyRef} className={`body-column ${highlighted ? "is-highlighted" : ""}`}>
-            {!bodyVisible ? <div className="body-reveal" aria-live="polite"><span className="button-spinner" aria-hidden="true" /><strong>正在展开重点章节</strong><small>目录结构已完成，正在呈现对应正文。</small></div> : <><DraftEditor node={node} value={content} onChange={onChange} readOnly={!editable} /><div className="surface-actions">{editable ? <><ActionButton variant="secondary" onClick={onCancelEdit}>取消编辑</ActionButton><ActionButton feedback={saveFeedback} onClick={onSave}>保存修改</ActionButton></> : <><ActionButton variant="secondary" onClick={onStartEdit}>人工修改</ActionButton><ActionButton onClick={() => onNavigate("validate")}>进入校验</ActionButton></>}</div></>}
+            {!bodyVisible ? <div className="body-reveal" aria-live="polite"><span className="button-spinner" aria-hidden="true" /><strong>正在展开重点章节</strong><small>目录结构已完成，正在呈现对应正文。</small></div> : <>{editable && <div className="node-title-edit"><label>章节标题<input value={draftTitle} onChange={(event) => onTitleChange?.(event.target.value)} /></label></div>}<DraftEditor node={{ ...node, title: draftTitle }} value={content} onChange={onChange} readOnly={!editable} /><div className="surface-actions">{editable ? <><ActionButton variant="secondary" onClick={onCancelEdit}>取消编辑</ActionButton><ActionButton feedback={saveFeedback} disabled={propagation.status === "syncing"} onClick={onSave}>保存修改并传播</ActionButton></> : <><ActionButton variant="secondary" onClick={onStartEdit}>人工修改</ActionButton><ActionButton onClick={() => onNavigate("validate")}>进入校验</ActionButton></>}</div></>}
           </div>
         </section>
       )}

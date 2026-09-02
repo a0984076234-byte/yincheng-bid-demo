@@ -44,6 +44,18 @@ export type DocumentNodeStatus =
   | "edited"
   | "confirmed";
 
+export type DependencyKind = "structure" | "content" | "fact" | "commitment";
+export type NodeRevisionStatus = "unchanged" | "manually_edited" | "auto_synced";
+
+export type DocumentDependency = {
+  id: string;
+  sourceId: string;
+  targetId: string;
+  kind: DependencyKind;
+  reason: string;
+  propagatedSummary: string;
+};
+
 export type ValidationLevel = "high" | "medium" | "low";
 
 export type ValidationIssueStatus = "unresolved" | "confirmed" | "resolved";
@@ -110,6 +122,9 @@ export type DocumentNode = {
   title: string;
   nodeType: DocumentNodeType;
   content: string;
+  planningSummary?: string;
+  revisionStatus?: NodeRevisionStatus;
+  syncNote?: string;
   status: DocumentNodeStatus;
   requirementIds: string[];
   evidenceIds: string[];
@@ -251,7 +266,11 @@ export type GenerateNodeInput = {
 export type UpdateDocumentNodeInput = {
   projectId: string;
   nodeId: string;
-  content: string;
+  content?: string;
+  title?: string;
+  planningSummary?: string;
+  revisionStatus?: NodeRevisionStatus;
+  syncNote?: string;
 };
 
 export type DemoState = {

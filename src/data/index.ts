@@ -17,6 +17,8 @@ export {
   confirmSourceAnchors,
   confirmSourcePages,
 } from "./confirmData";
+export { demoDocumentDependencies, getDownstreamNodeIds, getNodeDependencies, getUpstreamNodeIds } from "./dependencies";
+export type { DocumentDependency, DependencyKind, NodeRevisionStatus } from "../domain/types";
 export type {
   ConfirmTreeItem,
   SourceDocumentAnchor,

@@ -244,6 +244,8 @@ function createOutlineLeaf(id: string, parentId: string, title: string): Documen
     title,
     nodeType: "paragraph",
     content: "",
+    planningSummary: "预置脱敏节点，待结合已确认要求补充规划说明。",
+    revisionStatus: "unchanged",
     status: "planned",
     requirementIds: [],
     evidenceIds: [],

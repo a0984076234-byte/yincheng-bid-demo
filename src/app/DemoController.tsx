@@ -16,6 +16,7 @@ import {
   DEMO_NODE_ID,
   DEMO_PROJECT_ID,
 } from "../data/demoData";
+import { getDownstreamNodeIds } from "../data/dependencies";
 import {
   createMockBidApi,
   type MockBidApi,
@@ -99,6 +100,10 @@ export function DemoController() {
   const [selectedNodeId, setSelectedNodeId] = useState(DEMO_NODE_ID);
   const [editable, setEditable] = useState(false);
   const [draftContent, setDraftContent] = useState("");
+  const [draftTitle, setDraftTitle] = useState("");
+  const [draftSummary, setDraftSummary] = useState("");
+  const [propagation, setPropagation] = useState<{ status: "idle" | "syncing" | "completed"; nodeIds: string[] }>({ status: "idle", nodeIds: [] });
+  const propagationTimerRef = useRef<number>();
   const [feedback, setFeedback] = useState<Record<string, ActionFeedback>>({});
   const [loadError, setLoadError] = useState<string>();
   const [hasReachedNode, setHasReachedNode] = useState(false);
@@ -131,6 +136,8 @@ export function DemoController() {
     const nextNode = nextSnapshot.documentTree.nodes[DEMO_NODE_ID];
     if (nextNode && !editable) {
       setDraftContent(nextNode.content);
+      setDraftTitle(nextNode.title);
+      setDraftSummary(nextNode.planningSummary ?? nextNode.content);
     }
   }, [api, editable]);
 
@@ -152,6 +159,8 @@ export function DemoController() {
   useEffect(() => {
     if (currentNode && !editable) {
       setDraftContent(currentNode.content);
+      setDraftTitle(currentNode.title);
+      setDraftSummary(currentNode.planningSummary ?? currentNode.content);
     }
   }, [currentNode, editable]);
 
@@ -263,15 +272,39 @@ export function DemoController() {
 
   const saveDraft = useCallback(() => {
     void runAction("saveDraft", async () => {
+      if (!currentNode) return;
+      const downstream = getDownstreamNodeIds(currentNode.id);
+      setPropagation({ status: "syncing", nodeIds: downstream });
+      const savesFullContent = location.pathname.includes("/projects/demo/node") && currentNode.id === DEMO_NODE_ID;
       await api.updateDocumentNode({
         projectId: DEMO_PROJECT_ID,
-        nodeId: DEMO_NODE_ID,
-        content: draftContent,
+        nodeId: currentNode.id,
+        ...(savesFullContent ? { content: draftContent } : {}),
+        title: draftTitle,
+        planningSummary: draftSummary,
+        revisionStatus: "manually_edited",
       });
+      await new Promise<void>((resolve) => {
+        propagationTimerRef.current = window.setTimeout(resolve, 1_800);
+      });
+      await Promise.all(downstream.map((nodeId) => api.updateDocumentNode({
+        projectId: DEMO_PROJECT_ID,
+        nodeId,
+        planningSummary: `已根据“${draftTitle || currentNode.title}”同步更新：${snapshot?.documentTree.nodes[nodeId]?.planningSummary ?? "保持与上游章节一致。"}`,
+        revisionStatus: "auto_synced",
+        syncNote: `由“${draftTitle || currentNode.title}”的修改自动传播。`,
+      })));
       setEditable(false);
       await refresh();
+      setPropagation({ status: "completed", nodeIds: downstream });
     });
-  }, [api, draftContent, refresh, runAction]);
+  }, [api, currentNode, draftContent, draftSummary, draftTitle, location.pathname, refresh, runAction, snapshot?.documentTree.nodes]);
+
+  const selectNode = useCallback((nodeId: string) => {
+    if (editable && nodeId !== selectedNodeId && !window.confirm("当前修改尚未保存。是否放弃修改并切换章节？")) return;
+    setEditable(false);
+    setSelectedNodeId(nodeId);
+  }, [editable, selectedNodeId]);
 
   const approveDocumentReview = useCallback(() => {
     void runAction("approveDocumentReview", async () => {
@@ -311,6 +344,7 @@ export function DemoController() {
     void runAction("reset", async () => {
       taskEpochRef.current += 1;
       await api.resetDemo();
+      if (propagationTimerRef.current) window.clearTimeout(propagationTimerRef.current);
       setParsingTask(idleParsingTask);
       setGenerationTask(undefined);
       setValidationTask(undefined);
@@ -319,6 +353,9 @@ export function DemoController() {
       setSelectedRequirementId("req-response");
       setSelectedNodeId(DEMO_NODE_ID);
       setEditable(false);
+      setDraftTitle("");
+      setDraftSummary("");
+      setPropagation({ status: "idle", nodeIds: [] });
       setHasReachedNode(false);
       await refresh();
       navigateStage("workbench");
@@ -345,7 +382,8 @@ export function DemoController() {
 
   const hasUploadedTender = uploadState === "uploaded";
   const isParsingApproved = snapshot.gates.tenderParsing.status === "APPROVED";
-  const isNodeReady = ["generated", "edited", "confirmed"].includes(currentNode.status);
+  const primaryNode = snapshot.documentTree.nodes[DEMO_NODE_ID];
+  const isNodeReady = Boolean(primaryNode && ["generated", "edited", "confirmed"].includes(primaryNode.status));
   const maxAvailableStage: Stage = !hasUploadedTender
     ? "workbench"
     : isNodeReady
@@ -430,8 +468,17 @@ export function DemoController() {
               facts={snapshot.tenderFacts}
               evidence={snapshot.evidence}
               selectedNodeId={selectedNodeId}
-              onSelectNode={setSelectedNodeId}
-              onContinue={() => navigateStage("node")}
+              onSelectNode={selectNode}
+              draftTitle={draftTitle}
+              draftSummary={draftSummary}
+              editing={editable}
+              propagation={propagation}
+              onStartEdit={() => setEditable(true)}
+              onCancelEdit={() => { setEditable(false); setDraftTitle(currentNode.title); setDraftSummary(currentNode.planningSummary ?? currentNode.content); }}
+              onTitleChange={setDraftTitle}
+              onSummaryChange={setDraftSummary}
+              onSave={saveDraft}
+              onContinue={() => { setSelectedNodeId(DEMO_NODE_ID); navigateStage("node"); }}
               maxAvailableStage={maxAvailableStage}
               resetFeedback={feedback.reset}
               onReset={resetDemo}
@@ -453,6 +500,13 @@ export function DemoController() {
               generationTask={generationTask}
               content={draftContent}
               editable={editable}
+              selectedNodeId={selectedNodeId}
+              propagation={propagation}
+              onSelectNode={selectNode}
+              draftTitle={draftTitle}
+              draftSummary={draftSummary}
+              onTitleChange={setDraftTitle}
+              onSummaryChange={setDraftSummary}
               generateFeedback={feedback.generateNode}
               saveFeedback={feedback.saveDraft}
               maxAvailableStage={maxAvailableStage}
