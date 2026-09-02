@@ -166,6 +166,7 @@ export function ConfirmPage({
       title="确认要求与事实"
       subtitle="对照招标原文确认系统提取结果，确认后才会开始规划投标书结构。"
       maxAvailableStage={maxAvailableStage}
+      workspaceClassName="workspace--confirm-edge"
       showReset
       resetBusy={resetFeedback === "loading"}
       onReset={onReset}
@@ -178,21 +179,24 @@ export function ConfirmPage({
           <header className="source-document__header">
             <div>
               <span className="confirm-panel-kicker">SOURCE DOCUMENT</span>
-              <h2>招标文件（演示脱敏）.pdf</h2>
+              <h2><span className="pdf-file-badge">PDF</span>招标文件（演示脱敏）.pdf</h2>
               <p>PDF · 脱敏演示原文 · 当前仅用于回溯展示</p>
             </div>
-            <span className="source-document__page-count">13 个定位区块</span>
+            <span className="source-document__page-count">脱敏演示 PDF</span>
           </header>
           <div className="source-document" ref={sourcePanelRef}>
-            <div className="source-document__notice">脱敏演示原文　所有项目名称、编号、日期与人员信息均为预置演示数据。</div>
-            {confirmSourceBlocks.map((block) => (
+            <div className="pdf-viewer-strip"><span>脱敏演示原文</span><span>所有项目名称、编号、日期与人员信息均为预置演示数据</span></div>
+            {confirmSourceBlocks.map((block, index) => (
               <article
                 id={block.id}
                 key={block.id}
+                data-page={block.page}
                 className={`source-block ${activeBlockId === block.id ? "is-active" : ""} ${showUnused && !block.used ? "is-unused" : ""}`}
               >
+                <div className="pdf-page__running-head"><span>某大型综合物业服务项目（演示）</span><span>招标文件（演示脱敏）</span></div>
                 <div className="source-block__meta"><span>第 {block.page} 页</span><span>{block.section}</span>{!block.used && <em>未使用</em>}</div>
                 <p>{block.text}</p>
+                <div className="pdf-page__footer"><span>脱敏演示原文</span><span>{index + 1} / {confirmSourceBlocks.length}</span></div>
               </article>
             ))}
           </div>

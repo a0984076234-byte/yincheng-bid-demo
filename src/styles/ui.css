@@ -141,6 +141,19 @@
   padding: 38px 0 56px;
 }
 
+.workspace--confirm-edge {
+  width: 100%;
+  max-width: none;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.workspace--confirm-edge > .page-header {
+  width: min(1240px, calc(100% - 48px));
+  margin-left: auto;
+  margin-right: auto;
+}
+
 .page-header {
   margin-bottom: 26px;
 }
@@ -575,7 +588,7 @@
 /* 原文对照审核工作台 */
 .confirm-review-workspace {
   display: grid;
-  grid-template-columns: 170px minmax(0, 1fr) minmax(340px, 390px) 170px;
+  grid-template-columns: 180px minmax(420px, 1fr) minmax(360px, 430px) 180px;
   gap: 12px;
   align-items: stretch;
   height: min(650px, calc(100vh - 270px));
@@ -621,6 +634,19 @@
   color: var(--ink);
   font-size: 15px;
   line-height: 1.35;
+}
+
+.pdf-file-badge {
+  display: inline-block;
+  margin-right: 7px;
+  padding: 3px 4px;
+  color: #fff;
+  background: #9d504b;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  vertical-align: 2px;
 }
 
 .confirm-side-panel__header p,
@@ -690,47 +716,70 @@
 
 .source-document {
   overflow: auto;
-  padding: 16px 20px 28px;
-  background: #fffdfa;
+  padding: 16px 18px 28px;
+  background: #eef1f2;
   scroll-behavior: smooth;
 }
 
-.source-document__notice {
-  margin-bottom: 14px;
-  padding: 9px 10px;
-  color: var(--blue);
-  background: var(--blue-soft);
-  border-left: 2px solid var(--blue);
-  font-size: 10px;
-  line-height: 1.55;
+.pdf-viewer-strip {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  max-width: 700px;
+  margin: 0 auto 14px;
+  padding: 0 2px;
+  color: #7a868d;
+  font-size: 9px;
+  line-height: 1.5;
 }
 
+.pdf-viewer-strip span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .source-block {
+  position: relative;
+  width: min(700px, 100%);
+  min-height: 500px;
   scroll-margin-top: 18px;
-  margin: 0 0 18px;
-  padding: 12px 12px 14px;
-  border-bottom: 1px solid var(--line);
-  transition: background .18s ease, box-shadow .18s ease;
+  margin: 0 auto 22px;
+  padding: 44px 54px 54px;
+  background: #fffefa;
+  border: 1px solid #d5dadd;
+  box-shadow: 0 2px 6px rgba(24, 38, 49, .08);
+  transition: background .18s ease, box-shadow .18s ease, border-color .18s ease;
 }
 
 .source-block:last-child { margin-bottom: 0; }
-.source-block.is-unused { background: #fbf5ee; }
-.source-block.is-active { background: #edf4f7; box-shadow: inset 3px 0 0 var(--blue); }
+.source-block.is-unused { background: #fffaf4; border-color: #ddc8b5; }
+.source-block.is-active { background: #f4fafb; border-color: #7ea8bb; box-shadow: inset 4px 0 0 var(--blue), 0 3px 10px rgba(49, 95, 127, .16); }
+
+.pdf-page__running-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  color: #859198;
+  border-bottom: 1px solid #dfe3e4;
+  font-size: 9px;
+  letter-spacing: .03em;
+}
+
+.pdf-page__running-head span:last-child { white-space: nowrap; }
 
 .source-block__meta {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 8px;
-  color: var(--muted);
-  font-family: "SFMono-Regular", Consolas, monospace;
-  font-size: 9px;
+  margin: 30px 0 20px;
+  color: #7c878e;
+  font-size: 11px;
 }
 
-.source-block__meta span:last-of-type { color: var(--ink); font-family: inherit; font-weight: 650; }
+.source-block__meta span:first-child { font-family: "SFMono-Regular", Consolas, monospace; }
+.source-block__meta span:last-of-type { color: var(--ink); font-weight: 700; }
 .source-block__meta em { color: var(--warning); font-style: normal; }
-.source-block p { margin: 0; color: #30434f; font-family: Georgia, "Songti SC", serif; font-size: 13px; line-height: 1.9; }
+.source-block p { margin: 0; color: #293b46; font-family: "Songti SC", "STSong", Georgia, serif; font-size: 15px; line-height: 2.05; text-align: justify; }
+.pdf-page__footer { position: absolute; right: 54px; bottom: 22px; left: 54px; display: flex; justify-content: space-between; color: #9aa4a9; border-top: 1px solid #e1e4e5; padding-top: 9px; font-family: "SFMono-Regular", Consolas, monospace; font-size: 9px; }
 .source-location { min-height: 32px; margin: 0; padding: 8px 16px; color: var(--muted); border-top: 1px solid var(--line); font-size: 10px; line-height: 1.5; }
 
 .review-panel {
@@ -787,9 +836,11 @@
   .workspace { width: calc(100% - 48px); }
   .result-surface--outline { gap: 20px; padding: 20px; }
   .outline-column { padding-right: 18px; }
-  .confirm-review-workspace { grid-template-columns: 150px minmax(0, 1fr) minmax(300px, 330px) 150px; gap: 10px; }
+  .confirm-review-workspace { grid-template-columns: 160px minmax(420px, 1fr) minmax(320px, 380px) 160px; gap: 10px; }
   .confirm-side-panel__header, .source-document__header, .review-panel__header { padding-left: 12px; padding-right: 12px; }
   .source-document { padding-left: 14px; padding-right: 14px; }
+  .source-block { padding-left: 42px; padding-right: 42px; }
+  .pdf-page__footer { right: 42px; left: 42px; }
   .review-requirement-list { padding-left: 8px; padding-right: 8px; }
   .review-actions { padding-left: 8px; padding-right: 8px; }
 }

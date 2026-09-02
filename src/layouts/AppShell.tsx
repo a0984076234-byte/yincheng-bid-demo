@@ -67,6 +67,7 @@ export type AppShellProps = {
   subtitle?: string;
   children: ReactNode;
   actionBar?: ReactNode;
+  workspaceClassName?: string;
   maxAvailableStage?: Stage;
   showReset?: boolean;
   resetBusy?: boolean;
@@ -80,6 +81,7 @@ export function AppShell({
   subtitle,
   children,
   actionBar,
+  workspaceClassName,
   maxAvailableStage = stage,
   showReset = false,
   resetBusy = false,
@@ -106,7 +108,7 @@ export function AppShell({
         </div>
       </header>
 
-      <main className="workspace">
+      <main className={`workspace ${workspaceClassName ?? ""}`.trim()}>
         <header className="page-header">
           <span className="page-step">{String(Math.max(activeIndex, 0) + 1).padStart(2, "0")} / 06</span>
           <h1>{title}</h1>
