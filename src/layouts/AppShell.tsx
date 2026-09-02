@@ -66,6 +66,8 @@ export type AppShellProps = {
   title: string;
   subtitle?: string;
   children: ReactNode;
+  leftRail?: ReactNode;
+  rightRail?: ReactNode;
   actionBar?: ReactNode;
   workspaceClassName?: string;
   maxAvailableStage?: Stage;
@@ -80,6 +82,8 @@ export function AppShell({
   title,
   subtitle,
   children,
+  leftRail,
+  rightRail,
   actionBar,
   workspaceClassName,
   maxAvailableStage = stage,
@@ -89,6 +93,18 @@ export function AppShell({
   onNavigate,
 }: AppShellProps) {
   const activeIndex = stages.findIndex((item) => item.id === stage);
+  const pageContent = (
+    <>
+      <header className="page-header">
+        <span className="page-step">{String(Math.max(activeIndex, 0) + 1).padStart(2, "0")} / 06</span>
+        <h1>{title}</h1>
+        {subtitle && <p>{subtitle}</p>}
+      </header>
+      {children}
+      {actionBar && <div className="inline-action-bar">{actionBar}</div>}
+    </>
+  );
+  const hasRails = Boolean(leftRail || rightRail);
 
   return (
     <div className="app-shell">
@@ -108,15 +124,15 @@ export function AppShell({
         </div>
       </header>
 
-      <main className={`workspace ${workspaceClassName ?? ""}`.trim()}>
-        <header className="page-header">
-          <span className="page-step">{String(Math.max(activeIndex, 0) + 1).padStart(2, "0")} / 06</span>
-          <h1>{title}</h1>
-          {subtitle && <p>{subtitle}</p>}
-        </header>
-        {children}
-        {actionBar && <div className="inline-action-bar">{actionBar}</div>}
-      </main>
+      {hasRails ? (
+        <main className={`workspace ${workspaceClassName ?? ""}`.trim()}>
+          {leftRail && <aside className="workspace-rail workspace-rail--start">{leftRail}</aside>}
+          <div className="workspace-center">{pageContent}</div>
+          {rightRail && <aside className="workspace-rail workspace-rail--end">{rightRail}</aside>}
+        </main>
+      ) : (
+        <main className={`workspace ${workspaceClassName ?? ""}`.trim()}>{pageContent}</main>
+      )}
     </div>
   );
 }

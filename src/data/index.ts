@@ -14,6 +14,14 @@ export {
 export {
   confirmKnowledgeTree,
   confirmProjectTree,
-  confirmSourceBlocks,
+  confirmSourceAnchors,
+  confirmSourcePages,
 } from "./confirmData";
-export type { ConfirmTreeItem, SourceDocumentBlock } from "./confirmData";
+export type {
+  ConfirmTreeItem,
+  SourceDocumentAnchor,
+  SourceDocumentContent,
+  SourceDocumentPage,
+  SourceDocumentSegment,
+  SourceDocumentTableRow,
+} from "./confirmData";
