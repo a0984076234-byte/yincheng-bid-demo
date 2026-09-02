@@ -51,5 +51,14 @@ export function getDownstreamLayers(nodeId: string): string[][] {
 }
 
 export function getUpstreamNodeIds(nodeId: string): string[] {
-  return demoDocumentDependencies.filter((edge) => edge.targetId === nodeId).map((edge) => edge.sourceId);
+  const result: string[] = [];
+  const queue = [nodeId];
+  const seen = new Set(queue);
+  while (queue.length) {
+    const current = queue.shift()!;
+    demoDocumentDependencies.filter((edge) => edge.targetId === current).forEach((edge) => {
+      if (!seen.has(edge.sourceId)) { seen.add(edge.sourceId); result.push(edge.sourceId); queue.push(edge.sourceId); }
+    });
+  }
+  return result;
 }
