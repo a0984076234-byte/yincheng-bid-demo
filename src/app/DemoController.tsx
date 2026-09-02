@@ -16,7 +16,7 @@ import {
   DEMO_NODE_ID,
   DEMO_PROJECT_ID,
 } from "../data/demoData";
-import { getDownstreamNodeIds } from "../data/dependencies";
+import { getDownstreamLayers, getDownstreamNodeIds } from "../data/dependencies";
 import {
   createMockBidApi,
   type MockBidApi,
@@ -102,8 +102,9 @@ export function DemoController() {
   const [draftContent, setDraftContent] = useState("");
   const [draftTitle, setDraftTitle] = useState("");
   const [draftSummary, setDraftSummary] = useState("");
-  const [propagation, setPropagation] = useState<{ status: "idle" | "syncing" | "completed"; nodeIds: string[] }>({ status: "idle", nodeIds: [] });
+  const [propagation, setPropagation] = useState<{ status: "idle" | "syncing" | "completed"; nodeIds: string[]; sourceId?: string; downstreamIds: string[]; upstreamIds: string[]; activeLayer: string[]; syncedIds: string[]; layerIndex: number }>({ status: "idle", nodeIds: [], downstreamIds: [], upstreamIds: [], activeLayer: [], syncedIds: [], layerIndex: -1 });
   const propagationTimerRef = useRef<number>();
+  const propagationIntervalRef = useRef<number>();
   const [feedback, setFeedback] = useState<Record<string, ActionFeedback>>({});
   const [loadError, setLoadError] = useState<string>();
   const [hasReachedNode, setHasReachedNode] = useState(false);
@@ -273,8 +274,24 @@ export function DemoController() {
   const saveDraft = useCallback(() => {
     void runAction("saveDraft", async () => {
       if (!currentNode) return;
-      const downstream = getDownstreamNodeIds(currentNode.id);
-      setPropagation({ status: "syncing", nodeIds: downstream });
+      const layers = getDownstreamLayers(currentNode.id);
+      const downstream = layers.flat();
+      const upstream = snapshot?.documentTree.nodes[currentNode.id]?.parentId ? [snapshot.documentTree.nodes[currentNode.id].parentId!] : [];
+      setPropagation({ status: "syncing", nodeIds: downstream, sourceId: currentNode.id, downstreamIds: downstream, upstreamIds: upstream, activeLayer: layers[0] ?? [], syncedIds: [], layerIndex: layers.length ? 0 : -1 });
+      if (propagationIntervalRef.current) window.clearInterval(propagationIntervalRef.current);
+      if (layers.length > 1) {
+        let layerIndex = 0;
+        const layerDuration = Math.max(260, Math.floor(1_800 / layers.length));
+        propagationIntervalRef.current = window.setInterval(() => {
+          layerIndex += 1;
+          if (layerIndex >= layers.length) {
+            if (propagationIntervalRef.current) window.clearInterval(propagationIntervalRef.current);
+            propagationIntervalRef.current = undefined;
+            return;
+          }
+          setPropagation((current) => ({ ...current, activeLayer: layers[layerIndex], syncedIds: layers.slice(0, layerIndex).flat(), layerIndex }));
+        }, layerDuration);
+      }
       const savesFullContent = location.pathname.includes("/projects/demo/node") && currentNode.id === DEMO_NODE_ID;
       await api.updateDocumentNode({
         projectId: DEMO_PROJECT_ID,
@@ -296,15 +313,18 @@ export function DemoController() {
       })));
       setEditable(false);
       await refresh();
-      setPropagation({ status: "completed", nodeIds: downstream });
+      if (propagationIntervalRef.current) window.clearInterval(propagationIntervalRef.current);
+      propagationIntervalRef.current = undefined;
+      setPropagation({ status: "completed", nodeIds: downstream, sourceId: currentNode.id, downstreamIds: downstream, upstreamIds: upstream, activeLayer: [], syncedIds: downstream, layerIndex: layers.length - 1 });
     });
   }, [api, currentNode, draftContent, draftSummary, draftTitle, location.pathname, refresh, runAction, snapshot?.documentTree.nodes]);
 
   const selectNode = useCallback((nodeId: string) => {
+    if (propagation.status === "syncing") return;
     if (editable && nodeId !== selectedNodeId && !window.confirm("当前修改尚未保存。是否放弃修改并切换章节？")) return;
     setEditable(false);
     setSelectedNodeId(nodeId);
-  }, [editable, selectedNodeId]);
+  }, [editable, propagation.status, selectedNodeId]);
 
   const approveDocumentReview = useCallback(() => {
     void runAction("approveDocumentReview", async () => {
@@ -345,6 +365,8 @@ export function DemoController() {
       taskEpochRef.current += 1;
       await api.resetDemo();
       if (propagationTimerRef.current) window.clearTimeout(propagationTimerRef.current);
+      if (propagationIntervalRef.current) window.clearInterval(propagationIntervalRef.current);
+      propagationIntervalRef.current = undefined;
       setParsingTask(idleParsingTask);
       setGenerationTask(undefined);
       setValidationTask(undefined);
@@ -355,7 +377,7 @@ export function DemoController() {
       setEditable(false);
       setDraftTitle("");
       setDraftSummary("");
-      setPropagation({ status: "idle", nodeIds: [] });
+      setPropagation({ status: "idle", nodeIds: [], downstreamIds: [], upstreamIds: [], activeLayer: [], syncedIds: [], layerIndex: -1 });
       setHasReachedNode(false);
       await refresh();
       navigateStage("workbench");

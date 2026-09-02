@@ -33,6 +33,23 @@ export function getDownstreamNodeIds(nodeId: string): string[] {
   return result;
 }
 
+export function getDownstreamLayers(nodeId: string): string[][] {
+  const layers: string[][] = [];
+  let frontier = [nodeId];
+  const seen = new Set(frontier);
+  while (frontier.length) {
+    const next = Array.from(new Set(frontier.flatMap((current) => demoDocumentDependencies
+      .filter((edge) => edge.sourceId === current)
+      .map((edge) => edge.targetId)
+      .filter((targetId) => !seen.has(targetId)))));
+    if (!next.length) break;
+    next.forEach((id) => seen.add(id));
+    layers.push(next);
+    frontier = next;
+  }
+  return layers;
+}
+
 export function getUpstreamNodeIds(nodeId: string): string[] {
   return demoDocumentDependencies.filter((edge) => edge.targetId === nodeId).map((edge) => edge.sourceId);
 }

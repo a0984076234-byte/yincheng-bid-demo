@@ -14,7 +14,7 @@ export function DocumentTree({ tree, selectedId, onSelect }: { tree: DocumentTre
   const renderNode = (id: string, depth = 0): React.ReactNode => {
     const node = tree.nodes[id];
     if (!node) return null;
-    return <li key={id}><button className={selectedId === id ? "is-selected" : ""} style={{ paddingLeft: `${12 + depth * 16}px` }} onClick={() => onSelect(id)}><span>{node.children.length ? "▾" : "·"}</span><span>{node.title}</span><StatusBadge status={node.status} /></button>{node.children.length > 0 && <ul>{node.children.map((child) => renderNode(child, depth + 1))}</ul>}</li>;
+    return <li key={id}><button type="button" title={node.title} aria-label={`选择章节：${node.title}`} className={selectedId === id ? "is-selected" : ""} style={{ paddingLeft: `${10 + Math.min(depth, 3) * 12}px` }} onClick={() => onSelect(id)}><span aria-hidden="true">{node.children.length ? "▾" : "·"}</span><span className="document-tree__label">{node.title}</span><StatusBadge status={node.status} /></button>{node.children.length > 0 && <ul>{node.children.map((child) => renderNode(child, depth + 1))}</ul>}</li>;
   };
   return <div className="document-tree"><ul>{renderNode(tree.rootId)}</ul></div>;
 }
