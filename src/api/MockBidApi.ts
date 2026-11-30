@@ -1,6 +1,7 @@
 import type { BidApi } from "./BidApi";
 import {
   cloneDemoSnapshot,
+  demoValidationReport,
   DEMO_FILE_NAME,
   DEMO_NODE_ID,
   DEMO_PROJECT_ID,
@@ -258,6 +259,7 @@ export class MockBidApi implements BidApi {
       }
     }
 
+    this.invalidateDocumentReview();
     node.status = "generating";
     node.requirementIds = clone(input.requirementIds);
     node.evidenceIds = clone(input.evidenceIds);
@@ -310,12 +312,19 @@ export class MockBidApi implements BidApi {
     if (!node) {
       throw new MockApiError("DOCUMENT_NODE_NOT_FOUND", `文档节点不存在：${input.nodeId}`);
     }
-    if (typeof input.content === "string") node.content = input.content;
-    if (typeof input.title === "string" && input.title.trim()) node.title = input.title.trim();
-    if (typeof input.planningSummary === "string") node.planningSummary = input.planningSummary;
+    const title = input.title?.trim() || node.title;
+    const content = input.content ?? node.content;
+    const planningSummary = input.planningSummary ?? node.planningSummary;
+    const contentChanged = content !== node.content;
+    const needsReview = contentChanged || title !== node.title || planningSummary !== node.planningSummary;
+
+    node.title = title;
+    node.content = content;
+    node.planningSummary = planningSummary;
     node.revisionStatus = input.revisionStatus ?? "manually_edited";
     node.syncNote = input.syncNote ?? "人工修改已保存，等待依赖节点同步。";
-    if (typeof input.content === "string") node.status = "edited";
+    if (contentChanged) node.status = "edited";
+    if (needsReview) this.invalidateDocumentReview();
     this.snapshot.project.progress = Math.max(this.snapshot.project.progress, 86);
     return clone(node);
   }
@@ -399,10 +408,11 @@ export class MockBidApi implements BidApi {
 
   async downloadArtifact(projectId: string): Promise<Blob> {
     this.assertProject(projectId);
-    if (this.gates.getSnapshot().submission.status !== "APPROVED") {
+    const { documentReview, submission } = this.gates.getSnapshot();
+    if (documentReview.status !== "APPROVED" || submission.status !== "APPROVED") {
       throw new MockApiError(
         "SUBMISSION_GATE_REQUIRED",
-        "必须先完成 Submission Gate，才能导出文件。",
+        "请先完成人工审核并确认导出。",
       );
     }
     return createDemoArtifactBlob();
@@ -410,6 +420,18 @@ export class MockBidApi implements BidApi {
 
   async resetDemo(): Promise<void> {
     this.resetRuntimeState();
+  }
+
+  private invalidateDocumentReview(): void {
+    if (this.gates.getSnapshot().documentReview.status !== "APPROVED") return;
+
+    this.gates.setStatus("documentReview", "REVIEW_REQUIRED", "文档已变更，等待重新审核。");
+    this.gates.setStatus("submission", "PENDING", "等待文档重新审核。");
+    this.snapshot.validationReport = clone(demoValidationReport);
+    const reviewedNode = this.snapshot.documentTree.nodes[DEMO_NODE_ID];
+    if (reviewedNode?.status === "confirmed") reviewedNode.status = "edited";
+    this.snapshot.project.progress = 86;
+    this.syncGates();
   }
 
   /**

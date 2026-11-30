@@ -66,7 +66,7 @@ export function WorkbenchPage({
   const effectiveUploadState = uploadState ?? localUploadState;
   const effectiveFileName = uploadedFileName ?? selectedFile?.name;
   const isDemoFile = effectiveFileName === DEMO_FILE_NAME;
-  const fileSize = isDemoFile ? "2.8 MB" : selectedFile ? formatFileSize(selectedFile.size) : "—";
+  const fileSize = selectedFile ? formatFileSize(selectedFile.size) : "—";
   const canStart = effectiveUploadState === "uploaded" && Boolean(effectiveFileName) && uploadFeedback !== "loading";
 
   const handleFile = (file?: File) => {
@@ -82,7 +82,7 @@ export function WorkbenchPage({
     <AppShell
       stage="workbench"
       title="导入招标书"
-      subtitle="从一份招标文件开始，建立可追溯的投标响应链路。"
+      subtitle="使用脱敏样例演示从招标条款到投标响应的审校流程。"
       maxAvailableStage={maxAvailableStage}
       showReset={effectiveUploadState === "uploaded"}
       resetBusy={resetFeedback === "loading"}
@@ -104,14 +104,14 @@ export function WorkbenchPage({
             <div>
               <small>文件已就绪</small>
               <strong>{effectiveFileName}</strong>
-              <span>{getFileType(effectiveFileName)} · {fileSize} · 脱敏演示数据</span>
+              <span>{isDemoFile ? "内置演示样例" : `${getFileType(effectiveFileName)} · ${fileSize} · 将加载内置样例`}</span>
             </div>
           </div>
         ) : (
           <div className="empty-file">
             <span className="file-outline" aria-hidden="true" />
-            <strong>准备导入招标文件</strong>
-            <span>支持 PDF、DOC、DOCX，演示数据不会离开本机。</span>
+            <strong>选择演示入口</strong>
+            <span>全程在浏览器中运行。选择本地文件时，仅使用文件名和大小，解析结果来自内置样例。</span>
           </div>
         )}
 
@@ -119,7 +119,7 @@ export function WorkbenchPage({
           {effectiveUploadState === "uploaded" ? (
             <>
               <ActionButton variant="secondary" onClick={chooseLocalFile}>重新选择</ActionButton>
-              <ActionButton feedback={continueFeedback} disabled={!canStart} onClick={onContinue}>开始解析</ActionButton>
+              <ActionButton feedback={continueFeedback} disabled={!canStart} onClick={onContinue}>开始模拟解析</ActionButton>
             </>
           ) : (
             <>

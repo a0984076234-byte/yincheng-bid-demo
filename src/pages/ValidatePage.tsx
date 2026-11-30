@@ -35,10 +35,10 @@ export function ValidatePage({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
   const canSubmit = gates.documentReview.status === "APPROVED";
-  const canDownload = gates.submission.status === "APPROVED";
+  const canDownload = canSubmit && gates.submission.status === "APPROVED";
   const unresolvedIssues = report.checks.filter((item) => item.status === "unresolved");
   const unresolvedCount = unresolvedIssues.length;
-  const primaryLabel = canDownload ? "下载演示文件" : canSubmit ? "最终确认" : "完成人工审核";
+  const primaryLabel = canDownload ? "下载示例响应矩阵" : canSubmit ? "确认导出示例" : "完成人工审核";
   const primaryFeedback = canDownload ? downloadFeedback : canSubmit ? submissionFeedback : reviewFeedback;
   const primaryAction = canDownload ? onDownload : canSubmit ? onApproveSubmission : onApproveReview;
 
@@ -46,7 +46,7 @@ export function ValidatePage({
     <AppShell
       stage="validate"
       title="校验与导出"
-      subtitle="确认响应风险和人工审核节点，完成后下载演示文件。"
+      subtitle="复核待确认项并完成两步人工确认，即可下载预置 DOCX 样例。"
       maxAvailableStage={maxAvailableStage}
       showReset
       resetBusy={resetFeedback === "loading"}
@@ -94,7 +94,7 @@ export function ValidatePage({
           <div className="gate-list">
             <div><span>解析审核</span><StatusBadge status={gates.tenderParsing.status} /></div>
             <div><span>文档审核</span><StatusBadge status={gates.documentReview.status} /></div>
-            <div><span>最终提交</span><StatusBadge status={gates.submission.status} /></div>
+            <div><span>导出确认</span><StatusBadge status={gates.submission.status} /></div>
           </div>
         </section>
         <section className="drawer-section">

@@ -329,7 +329,7 @@ export function DemoController() {
   const approveDocumentReview = useCallback(() => {
     void runAction("approveDocumentReview", async () => {
       const confirmedIssueIds = snapshot?.validationReport.checks
-        .filter((issue) => issue.status !== "confirmed")
+        .filter((issue) => issue.status === "unresolved")
         .map((issue) => issue.id) ?? [];
       await api.approveDocumentReview(DEMO_PROJECT_ID, {
         confirmedIssueIds,
@@ -342,7 +342,7 @@ export function DemoController() {
   const approveSubmission = useCallback(() => {
     void runAction("approveSubmission", async () => {
       await api.approveSubmission(DEMO_PROJECT_ID, {
-        note: "总控演示：已完成最终提交确认。",
+        note: "已确认导出预置响应矩阵。",
       });
       await refresh();
     });
